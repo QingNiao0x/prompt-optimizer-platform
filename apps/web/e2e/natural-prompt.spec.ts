@@ -75,11 +75,12 @@ const setup = async (page: Page, planning: 'off' | 'zero' | 'question', override
     }
     if (path === '/api/v2/optimization-history') {
       return route.fulfill({ json: { data: { records: [{ id: state.current.recordId,
-        rawPromptPreview: raw, templateCode: 'GENERAL', providerName: 'mock', modelName: 'fixture', mock: true,
+        rawPromptPreview: state.requests[0]?.rawPrompt ?? raw, templateCode: 'GENERAL', providerName: 'mock', modelName: 'fixture', mock: true,
         latencyMs: 1, createdAt: '2026-10-19T00:00:00Z', resultKind: 'TEXT' }], total: 1, current: 1, size: 10, pages: 1 } } });
     }
     if (path.startsWith('/api/v2/optimization-history/')) {
-      return route.fulfill({ json: { data: { ...state.current, id: state.current.recordId, rawPrompt: raw,
+      return route.fulfill({ json: { data: { ...state.current, id: state.current.recordId,
+        rawPrompt: state.requests[0]?.rawPrompt ?? raw,
         contextSummary: {}, includePermissionBoundaries: true, conversationHistory: [],
         permissionPolicy: {}, providerName: 'mock', modelName: 'fixture', mock: true,
         latencyMs: 1, createdAt: '2026-10-19T00:00:00Z' } } });
@@ -89,12 +90,54 @@ const setup = async (page: Page, planning: 'off' | 'zero' | 'question', override
   return state;
 };
 
-const generate = async (page: Page, plan = false) => {
+const generate = async (page: Page, plan = false, rawPrompt = raw) => {
   await page.goto('/workbench');
   await openWorkbenchPane(page, 'intent');
-  await page.getByLabel('原始提示词', { exact: true }).fill(raw);
+  await page.getByLabel('原始提示词', { exact: true }).fill(rawPrompt);
   await page.getByRole('button', { name: plan ? '先确认并增强' : '直接增强提示词', exact: true }).click();
 };
+
+const handoffCases = [
+  { id: '19 统计模块合并', raw: '评估专家队与常备队年度统计能否共用一个模块。先给结论，先不要改代码。',
+    body: '本轮只评估并先给结论，不改代码。逐项核对两队的筛选与指标，各保留个人和队伍合计。对口指导次数、时长只在专家队列出。' },
+  { id: '26 迁移前字典核查', raw: '为后续迁移先比对两张主表的字典。字典不同再比值。迁移时沿用源 ID，三张子表不动。',
+    body: '本轮只比对两个主表的字典绑定，字典不同才比对选项值。后续迁移沿用源 ID，三张子表不动。' },
+  { id: '25 表单误关', raw: '关闭有改动的表单时提示，避免误关丢数据。',
+    body: '有改动时关闭前提示。继续编辑时保留输入，明确放弃才丢弃；无改动时正常关闭。' },
+  { id: '03 附件上限', raw: '多选图片或 PDF，上限 10 MB，违规时友好提示。',
+    body: '支持多选图片或 PDF 并给出友好反馈。先确认 10 MB 按单文件还是合计，再落实对应大小校验。',
+    reminder: '10 MB 限制的适用对象仍待确认。' },
+  { id: '旁路缺项的反例', raw: '多选图片或 PDF，上限 10 MB，违规时友好提示。',
+    body: '支持多选图片或 PDF，违规时给出友好反馈。',
+    reminder: '10 MB 限制的适用对象仍待确认。' },
+  { id: '停服通知', raw: '通知客户，仅新订单暂停，已有订单可查，恢复时间未承诺。',
+    body: '写一则客户通知，说明新订单暂停、已有订单可查。按已知信息表述恢复安排。' },
+  { id: '显式报告', raw: '对比两个渠道，输出报告。',
+    body: '按适用范围和差异比较两个渠道，交付一份对比报告。' },
+  { id: '阅读后等待', raw: '读完项目说明后等我下一步。',
+    body: '阅读项目说明，理解模块职责，完成后等待下一步。' },
+];
+
+for (const sample of handoffCases) {
+  test('离线交接回放 ' + sample.id, async ({ page }) => {
+    const state = await setup(page, 'off', { optimizedPrompt: sample.body,
+      ambiguities: sample.reminder ? [sample.reminder] : [] });
+    await generate(page, false, sample.raw);
+    await openWorkbenchPane(page, 'result');
+    await expect(page.getByTestId('compact-prompt')).toHaveText(sample.body);
+    if (sample.reminder) await expect(page.getByText(sample.reminder, { exact: true }).filter({ visible: true })).toBeVisible();
+    expect(state.requests[0]!.rawPrompt).toBe(sample.raw);
+    await page.bringToFront();
+    await page.locator('.copy-main-button').click();
+    // 剪贴板由真实浏览器读取。旁路缺项的反例故意保留，用来定位生成缺口与复制缺口。
+    await expect.poll(() => page.evaluate(() => navigator.clipboard.readText())).toBe(sample.body);
+    await page.goto('/history');
+    await page.getByRole('button', { name: '查看', exact: true }).filter({ visible: true }).click();
+    const detail = page.getByRole('dialog', { name: '历史记录详情' }).locator('pre');
+    await expect(detail.nth(0)).toHaveText(sample.raw);
+    await expect(detail.nth(1)).toHaveText(sample.body);
+  });
+}
 
 test('按意见修改保留失败输入，成功后复制与历史使用新正文且不重开Plan', async ({ page }, testInfo) => {
   const state = await setup(page, 'off');

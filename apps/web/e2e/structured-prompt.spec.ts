@@ -27,6 +27,8 @@ const resultFor = (format: PromptFormat, answer = ''): OptimizationResult => {
 /** 仅模拟业务接口与已有受控身份；所有模型响应为固定夹具，不创建账号或发送真实模型请求。 */
 const prepare = async (page: Page, plan = false) => {
   await mockAuthentication(page);
+  await page.route('**/api/v1/me/settings', route => route.fulfill({ status: 503,
+    json: { error: { message: '受控偏好加载不可用' } } }));
   await page.addInitScript(enabled => {
     localStorage.setItem('prompt-optimizer.plan-mode.v1', JSON.stringify({ enabled, introSeen: true }));
   }, plan);
@@ -202,7 +204,7 @@ test(`Plan用户选择${format}生成后，显式模式重新增强复用同一�
   await page.goto('/history');
   await page.getByRole('button', { name: '查看', exact: true }).filter({ visible: true }).click();
   await expect(page.getByRole('dialog', { name: '历史记录详情' }).locator('pre').nth(1)).toHaveText(recorded.optimizedPrompt);
-  await page.getByRole('dialog', { name: '历史记录详情' }).getByRole('button', { name: 'Close this dialog' }).click();
+  await page.getByRole('dialog', { name: '历史记录详情' }).getByRole('button', { name: '关闭此对话框', exact: true }).click();
   await page.getByRole('button', { name: '载入', exact: true }).filter({ visible: true }).click();
   await openWorkbenchPane(page, 'intent');
   await expect(page.getByRole('switch', { name: '结构化提示词', exact: true })).toHaveAttribute('aria-checked', String(changedFormat === 'STRUCTURED'));
