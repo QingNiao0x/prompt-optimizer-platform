@@ -9,5 +9,11 @@ public final class PromptContentOrganization {
             将完成条件紧邻对应动作或明确指回该动作。简单且充分的任务保留有效原句，遵守用户规定的格式和篇幅。
             """;
 
+    /** 真实题答更新其所属对象，其他独立要求仍按原证据和确认状态交付。 */
+    public static final String ANSWERED_BRANCH_GUIDANCE = """
+            已有绑定题答时，按回答所属对象核对背景、任务、输出、约束和验收。明确选择后，移除本题已失效的“尚未确定”和未选分支专属规则，保留选中分支、共同条件及独立未决项。
+            回答若只确认一部分或明确保留未知，仅更新覆盖到的部分。题干、推荐及未被选中的选项不能作为用户确认。不要重复询问已回答的同一问题。
+            """;
+
     private PromptContentOrganization() { }
 }

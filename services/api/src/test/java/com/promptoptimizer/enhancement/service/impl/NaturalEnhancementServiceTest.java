@@ -124,6 +124,27 @@ class NaturalEnhancementServiceTest {
     }
 
     @Test
+    void organizationCandidateUsesBoundAnswerAndKeepsCommonChannelRule() {
+        settings.setProfile(NaturalEnhancementSettings.Profile.ORGANIZATION_CANDIDATE);
+        String raw = "准备审批通知，渠道待定。邮件需要重试，站内信需要标记未读，两种渠道都记审计。";
+        String question = "本轮使用哪种通知渠道？";
+        provider.questions = List.of(new PlanQuestion("channel", question, "影响通知方式",
+                PlanQuestionType.FREE_TEXT, List.of(), List.of(), true));
+        var plan = service.plan(new OptimizationPlanRequest(raw, "", List.of(), null, "fixture:model"));
+        var answer = new PlanAnswer("channel", question, "仅使用站内信");
+        var confirmed = request(raw, new PlanConfirmation(plan.planId(), null,
+                List.of(new PlanAnswer("channel", "客户端提供的其他题干", answer.answer()))), List.of(), "fixture:model");
+        provider.body = "审批后只发站内信，标记未读，并记录审计。";
+
+        var result = service.optimize(confirmed);
+
+        assertThat(provider.last.actualAnswers()).containsExactly(answer);
+        assertThat(result.confirmedPlanAnswers()).containsExactly(answer);
+        assertThat(result.optimizedPrompt()).contains("站内信", "未读", "审计").doesNotContain("重试", "待定");
+        assertThat(provider.planCalls).isEqualTo(1);
+    }
+
+    @Test
     void explicitTrialSharesGenerationButDoesNotRelaxFormalAuthenticationOrPlan() {
         CurrentActor denied = () -> { throw new org.springframework.security.authentication.AuthenticationCredentialsNotFoundException("fixture"); };
         var filter = new ProtectedContextFilterImpl();

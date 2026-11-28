@@ -261,12 +261,13 @@ class NaturalExpressionProviderTest {
     @ParameterizedTest
     @ValueSource(strings = {"日期稍后确认，不承诺额外赔偿。", "没有相关资料，按现有信息继续。", "无权访问该系统，请保留这个限制。"})
     void currentAndPlanningMaterialsAndActualAnswersReachBothStages(String answer) throws Exception {
-        for (String version : List.of(NaturalPromptExpressionInstructions.VERSION, NaturalPromptMaterialHandoffInstructions.VERSION)) {
+        for (String version : List.of(NaturalPromptExpressionInstructions.VERSION, NaturalPromptMaterialHandoffInstructions.VERSION,
+                NaturalPromptExecutionDetailsInstructions.ORGANIZATION_VERSION)) {
             var input = materialInput(answer).withStrategyVersion(version);
             var builder = RestClient.builder();
             var server = MockRestServiceServer.bindTo(builder).build();
-            expect(server, scope(input), input, NaturalPromptMaterialHandoffInstructions.VERSION.equals(version)
-                    ? NaturalPromptMaterialHandoffInstructions.PREPARE : NaturalPromptExpressionInstructions.PREPARE);
+            expect(server, scope(input), input, NaturalPromptExpressionInstructions.VERSION.equals(version)
+                    ? NaturalPromptExpressionInstructions.PREPARE : NaturalPromptMaterialHandoffInstructions.PREPARE);
             String body = input.rawPrompt() + answer;
             expect(server, enhancement(input, body), input, NaturalPromptInstructions.enhancementInstruction(version));
             var result = provider(builder.build()).enhance(input, draft -> {
@@ -298,14 +299,16 @@ class NaturalExpressionProviderTest {
             "core-repair-v7,日期稍后确认，不承诺额外赔偿。", "core-repair-v7,''",
             "core-repair-v8,日期稍后确认，不承诺额外赔偿。", "core-repair-v8,''",
             "execution-details-v1,日期稍后确认，不承诺额外赔偿。", "execution-details-v1,''",
-            "execution-details-v2,日期稍后确认，不承诺额外赔偿。", "execution-details-v2,''"})
+            "execution-details-v2,日期稍后确认，不承诺额外赔偿。", "execution-details-v2,''",
+            "execution-details-v4,日期稍后确认，不承诺额外赔偿。", "execution-details-v4,''"})
     void planSupportsNoQuestionAndAnImportantUserDecision(String version, String answer) throws Exception {
         var input = (answer.isEmpty() ? input("附件可多选，最大10MB，请先确认大小限制的含义。") : materialInput(answer))
                 .withStrategyVersion(version);
         var builder = RestClient.builder();
         var server = MockRestServiceServer.bindTo(builder).build();
         String preparation = switch (version) {
-            case NaturalPromptExecutionDetailsInstructions.VERSION, NaturalPromptExecutionDetailsInstructions.CURRENT_TASK_VERSION
+            case NaturalPromptExecutionDetailsInstructions.VERSION, NaturalPromptExecutionDetailsInstructions.CURRENT_TASK_VERSION,
+                    NaturalPromptExecutionDetailsInstructions.ORGANIZATION_VERSION
                     -> NaturalPromptMaterialHandoffInstructions.PREPARE;
             case NaturalPromptExpressionInstructions.VERSION -> NaturalPromptExpressionInstructions.PREPARE;
             default -> NaturalPromptProjectTaskInstructions.PREPARE;
@@ -327,7 +330,11 @@ class NaturalExpressionProviderTest {
             question.putArray("decisionBasis").addObject().put("issue", "大小限制对象").put("kind", "USER_INFORMATION")
                     .put("whyAsk", "需要用户明确业务限制对象").put("answerDifference", "决定按单文件或文件总量拒绝上传");
         }
-        expect(server, plan, input, NaturalPromptInstructions.planningInstruction(version));
+        String instruction = NaturalPromptInstructions.planningInstruction(version);
+        if (NaturalPromptExecutionDetailsInstructions.ORGANIZATION_VERSION.equals(version)) {
+            assertThat(instruction).contains("留给执行者", "为什么必须由用户回答", "返回零个问题");
+        }
+        expect(server, plan, input, instruction);
         var result = provider(builder.build()).plan(input, value -> value);
         assertThat(result.questions()).hasSize(answer.isEmpty() ? 1 : 0);
         server.verify();

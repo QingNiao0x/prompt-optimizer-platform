@@ -18,7 +18,7 @@ public final class NaturalPromptExecutionDetailsInstructions {
     public static final String CURRENT_TASK_VERSION = "execution-details-v2";
     /** 新请求默认增加交付对象指导与校验，继续复用 v2 的正文组织。 */
     public static final String DELIVERY_BOUNDARY_VERSION = "execution-details-v3";
-    /** 正文组织和实质补全候选，仅在显式对照中启用，并继承 v3 的交付保护。 */
+    /** 正文、实质补全及 Plan 候选，仅在显式对照中启用，并继承 v3 的交付保护。 */
     public static final String ORGANIZATION_VERSION = "execution-details-v4";
     public static final String ENHANCE = enhancement();
     public static final String CURRENT_TASK_ENHANCE = currentTaskEnhancement();
@@ -32,7 +32,14 @@ public final class NaturalPromptExecutionDetailsInstructions {
             """
                     从原目标、材料和实际题答出发，想清哪种遗漏会让结果表面完成、实际不好用。优先补这个具体后果对应的一项行为、核查或完成条件。用户描述现象时，沿受影响的对象、动作前后及预期结果寻找容易遗漏的情形。
                     材料已说明的事实放到对应动作旁；合理预见但仍未证实的后果写成可核查的条件，普通受托设计可以提出建议。影响本轮且必须由用户决定的业务规则保留为局部条件或待决项。
-                    用已有 additions 记录补充内容、解决的具体缺口和对执行的帮助，补充也须写进可复制正文。找不到实际影响时保留有效原句。""");
+                    用已有 additions 记录补充内容、解决的具体缺口和对执行的帮助，补充也须写进可复制正文。找不到实际影响时保留有效原句。
+                    """ + PromptContentOrganization.ANSWERED_BRANCH_GUIDANCE);
+    /** 复用 Plan 响应协议，细化提问依据及零问题时的继续条件。 */
+    public static final String ORGANIZATION_PLAN = replaceOnce(NaturalPromptMaterialHandoffInstructions.PLAN,
+            "仅能说明不同答案会改变结果，不足以提问；须说明为什么该信息或决定不能由执行者在原任务内完成。",
+            """
+                    提问前先用原始要求、适用材料和已有回答排除已知项。资料、代码或合理查证能回答的事项留给执行者。已委托的普通设计、可并列的合理选项和风险检查不变成问题。
+                    只询问用户掌握或须用户裁定、且不同答案会改变当前结果的决定。每题在 whyAsk 写明为什么必须由用户回答，在 answerDifference 写明不同答案改变哪项行为、边界或验收。选项须遵守已有硬条件，没有依据时不设推荐。没有符合条件的事项就返回零个问题。""");
 
     /** 正文候选继承已采用的提示词交付边界，不能因策略版本变化而漏检。 */
     public static boolean checksPromptDelivery(String version) {

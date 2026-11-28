@@ -143,9 +143,9 @@ public final class NaturalPromptInstructions {
             case NaturalPromptMaterialHandoffInstructions.VERSION, NaturalPromptProjectTaskInstructions.VERSION,
                     NaturalPromptProjectTaskInstructions.EVIDENCE_VERSION, NaturalPromptExecutionDetailsInstructions.VERSION,
                     NaturalPromptExecutionDetailsInstructions.CURRENT_TASK_VERSION,
-                    NaturalPromptExecutionDetailsInstructions.DELIVERY_BOUNDARY_VERSION,
-                    NaturalPromptExecutionDetailsInstructions.ORGANIZATION_VERSION
+                    NaturalPromptExecutionDetailsInstructions.DELIVERY_BOUNDARY_VERSION
                     -> NaturalPromptMaterialHandoffInstructions.PLAN;
+            case NaturalPromptExecutionDetailsInstructions.ORGANIZATION_VERSION -> NaturalPromptExecutionDetailsInstructions.ORGANIZATION_PLAN;
             case NaturalPromptInternalDesignInstructions.VERSION -> NaturalPromptPlanContextInstructions.PLAN;
             case NaturalPromptSimplifiedInstructions.VERSION -> NaturalPromptSimplifiedInstructions.PLAN;
             case NaturalPromptContextualRewriteInstructions.VERSION -> NaturalPromptContextualRewriteInstructions.PLAN;

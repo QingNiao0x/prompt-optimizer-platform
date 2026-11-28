@@ -31,6 +31,12 @@ class NaturalEnhancementSettingsTest {
     }
 
     @Test
+    void organizationCandidateBindsOnlyWhenExplicitlySelected() {
+        runner.withPropertyValues("app.enhancement.natural.profile=ORGANIZATION_CANDIDATE").run(context ->
+                assertThat(context.getBean(NaturalEnhancementSettings.class).strategyVersion()).isEqualTo("execution-details-v4"));
+    }
+
+    @Test
     void currentTaskIsTheDefaultAndV6RemainsAnExplicitRollback() {
         runner.run(context -> assertThat(context.getBean(NaturalEnhancementSettings.class).strategyVersion()).isEqualTo("execution-details-v3"));
         runner.withPropertyValues("app.enhancement.natural.profile=MATERIAL_HANDOFF_REPAIR").run(context ->

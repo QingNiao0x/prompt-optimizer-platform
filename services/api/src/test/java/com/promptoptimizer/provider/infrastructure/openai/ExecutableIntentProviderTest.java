@@ -176,8 +176,9 @@ class ExecutableIntentProviderTest {
         server.verify();
     }
 
-    @Test
-    void structuredAssemblyKeepsOnlyTheBoundLectureDeliverable() throws Exception {
+    @ParameterizedTest
+    @ValueSource(booleans = {true, false})
+    void structuredAssemblyKeepsOnlyTheBoundLectureDeliverable(boolean candidate) throws Exception {
         var builder = RestClient.builder();
         var server = MockRestServiceServer.bindTo(builder).build();
         var base = structuredRequest("为产品宣讲准备一份提示词，也可以改为讲解稿。");
@@ -186,8 +187,10 @@ class ExecutableIntentProviderTest {
                 List.of(), List.of(), base.options(), base.model());
         server.expect(jsonPath("$.messages[0].content").value(containsString("讨论主题和交付物")))
                 .andExpect(jsonPath("$.messages[0].content").value(org.hamcrest.Matchers.not(containsString("【本次提示词交付】"))))
+                .andExpect(jsonPath("$.messages[0].content").value(candidate
+                        ? containsString("未选分支专属规则") : org.hamcrest.Matchers.not(containsString("未选分支专属规则"))))
                 .andRespond(withSuccess(completion("撰写一份产品讲解稿。", "只交付讲解稿。"), MediaType.APPLICATION_JSON));
-        var provider = new OpenAiCompatiblePromptEnhancementProvider(builder.build(), mapper, properties());
+        var provider = new OpenAiCompatiblePromptEnhancementProvider(builder.build(), mapper, properties(), null, candidate);
         var result = provider.enhanceValidated(request, response -> new OptimizationResultAssembler().assemble(response,
                 request.context(), request.template(), List.of(), answers, true, List.of(), 1, request.rawPrompt()));
         assertThat(result.optimizedPrompt()).contains("撰写一份产品讲解稿", "只交付讲解稿");
