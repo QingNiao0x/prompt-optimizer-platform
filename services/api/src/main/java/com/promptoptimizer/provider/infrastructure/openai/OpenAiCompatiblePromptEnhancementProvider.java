@@ -237,6 +237,7 @@ public class OpenAiCompatiblePromptEnhancementProvider implements PromptEnhancem
     private final ObjectMapper objectMapper;
     private final OpenAiCompatibleProperties properties;
     private final PlatformModelCatalog modelCatalog;
+    private final boolean organizationCandidate;
 
     public OpenAiCompatiblePromptEnhancementProvider(
             RestClient restClient,
@@ -253,10 +254,22 @@ public class OpenAiCompatiblePromptEnhancementProvider implements PromptEnhancem
             OpenAiCompatibleProperties properties,
             PlatformModelCatalog modelCatalog
     ) {
+        this(restClient, objectMapper, properties, modelCatalog, false);
+    }
+
+    /** 显式候选只影响结构化正文写法，模型选择、请求协议及结果校验走原有路径。 */
+    public OpenAiCompatiblePromptEnhancementProvider(
+            RestClient restClient,
+            ObjectMapper objectMapper,
+            OpenAiCompatibleProperties properties,
+            PlatformModelCatalog modelCatalog,
+            boolean organizationCandidate
+    ) {
         this.restClient = Objects.requireNonNull(restClient, "restClient must not be null");
         this.objectMapper = Objects.requireNonNull(objectMapper, "objectMapper must not be null");
         this.properties = Objects.requireNonNull(properties, "properties must not be null");
         this.modelCatalog = modelCatalog;
+        this.organizationCandidate = organizationCandidate;
     }
 
     /**
@@ -608,7 +621,7 @@ public class OpenAiCompatiblePromptEnhancementProvider implements PromptEnhancem
     private ChatCompletionRequest buildRequest(EnhancementProviderRequest request) {
         var taskView = com.promptoptimizer.enhancement.service.impl.EffectiveTaskViewFactory.forProvider(request);
         var rewriteStrategy = com.promptoptimizer.provider.domain.PromptRewriteStrategy.forTask(
-                taskView, request.options().promptFormat());
+                taskView, request.options().promptFormat(), organizationCandidate);
         ProviderPromptPayload payload = new ProviderPromptPayload(
                 taskView.effectivePrompt(),
                 modelContext(request.context()),

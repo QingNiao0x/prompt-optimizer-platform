@@ -144,6 +144,20 @@ class ExecutableIntentProviderTest {
     }
 
     @Test
+    void structuredOrganizationCandidateReachesTheActualModelRequest() throws Exception {
+        var builder = RestClient.builder();
+        var server = MockRestServiceServer.bindTo(builder).build();
+        var request = structuredRequest("只评估两类记录能否共用筛选和汇总，不改代码。");
+        server.expect(jsonPath("$.messages[0].content").value(containsString("按对象对齐差异")))
+                .andRespond(withSuccess(completion("只评估共用与差异。", "先给结论。"), MediaType.APPLICATION_JSON));
+        var provider = new OpenAiCompatiblePromptEnhancementProvider(builder.build(), mapper, properties(), null, true);
+        assertThat(provider.enhanceValidated(request, response -> new OptimizationResultAssembler().assemble(response,
+                request.context(), request.template(), List.of(), List.of(), false, List.of(), 1, request.rawPrompt())).optimizedPrompt())
+                .contains("只评估共用与差异");
+        server.verify();
+    }
+
+    @Test
     void doesNotSendTheSameTargetedDeliveryRepairTwice() throws Exception {
         var builder = RestClient.builder();
         var server = MockRestServiceServer.bindTo(builder).build();

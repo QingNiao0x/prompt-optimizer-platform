@@ -88,6 +88,16 @@ class NaturalExpressionProviderTest {
     }
 
     @Test
+    void organizationCandidateSendsAlignedBodyWithExistingSourceProtocol() throws Exception {
+        var input = input("迁移前先比对两张主表绑定的字典，字典不同再比较字典值。")
+                .withStrategyVersion(NaturalPromptExecutionDetailsInstructions.ORGANIZATION_VERSION);
+        String body = "本轮先比对两张主表绑定的字典。字典不同才比较字典值。";
+        assertThat(NaturalPromptInstructions.enhancementInstruction(input.strategyVersion()))
+                .contains(PromptContentOrganization.GUIDANCE, PromptDeliverable.GUIDANCE);
+        assertDirectContext(input, body, payload -> assertThat(payload.at("/context/fileSnippets")).isEmpty());
+    }
+
+    @Test
     void currentTaskDirectCallKeepsTheRequestAndSendsOnlyApplicableContext() throws Exception {
         String raw = "我需要做一个常备流调队功能模块, 代码放在E:\\CompanyProject\\中科软\\二期项目\\智能流调\\btew-iefs-vue3\\src\\views\\ieis\\epidemiological-investigation-team\\epidemic-investigation目录中, 请先评估是否可以使用同一张数据库表，先给出结论，先不要修改代码。";
         String body = "本轮只评估能否共用数据库表，先查证再给出结论，不修改代码。";
@@ -105,7 +115,7 @@ class NaturalExpressionProviderTest {
         var builder = RestClient.builder();
         var server = MockRestServiceServer.bindTo(builder).build();
         expect(server, scope(input), input, NaturalPromptMaterialHandoffInstructions.PREPARE);
-        expect(server, enhancement(input, body), input, NaturalPromptExecutionDetailsInstructions.CURRENT_TASK_ENHANCE, verifyPayload);
+        expect(server, enhancement(input, body), input, NaturalPromptInstructions.enhancementInstruction(input.strategyVersion()), verifyPayload);
         var result = provider(builder.build()).enhance(input, draft -> {
             draft.taskUnderstanding().review().validateEnhancement(draft.taskUnderstanding(), draft.optimizedPrompt());
             return draft;

@@ -180,7 +180,7 @@ public class NaturalEnhancementService {
 
     /** 历史版本保留原校验；当前版本仅从原始需求、绑定题答和显式修改意见取得交付依据。 */
     private PromptDeliverable resolvePromptDeliverable(NaturalPromptInput input) {
-        if (!NaturalPromptExecutionDetailsInstructions.DELIVERY_BOUNDARY_VERSION.equals(input.strategyVersion())) return null;
+        if (!NaturalPromptExecutionDetailsInstructions.checksPromptDelivery(input.strategyVersion())) return null;
         var deliverable = PromptDeliverable.from(input.rawPrompt(),
                 ConfirmedDecisionSet.from(input.actualAnswers()).knownDecisions());
         return input.revision() == null ? deliverable : deliverable.revise(input.revision().feedback());

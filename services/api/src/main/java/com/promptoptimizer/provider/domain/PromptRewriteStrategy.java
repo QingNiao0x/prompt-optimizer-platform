@@ -45,6 +45,11 @@ public record PromptRewriteStrategy(String mode, String instruction) {
      * 两种表达共用任务、确认、实质补全与安全边界，不以删规则或扩大交付制造差异。
      */
     public static PromptRewriteStrategy forTask(EffectiveTaskView task, PromptFormat format) {
+        return forTask(task, format, false);
+    }
+
+    /** 结构化候选仅改变正文组织，四要素的响应结构及已有客户端入口继续复用。 */
+    public static PromptRewriteStrategy forTask(EffectiveTaskView task, PromptFormat format, boolean organizationCandidate) {
         boolean research = task.intent().templateCode() == com.promptoptimizer.enhancement.domain.TemplateCode.RESEARCH_ANALYSIS
                 || task.intent().deliveryProfile() == com.promptoptimizer.template.domain.TaskDeliveryProfile.ACADEMIC_METHODS;
         String common = GAP_GUIDANCE + (research ? RESEARCH_GUIDANCE : "") + task.meaning().evaluationGuidance()
@@ -68,7 +73,7 @@ public record PromptRewriteStrategy(String mode, String instruction) {
                     简单且充分的任务保持短小，复杂多目标才展开。与自然模式保持同一事实、有效确认、未决状态和原定交付；原文严格格式与禁例继续约束下游作品，不把提示词章节强加给作品。
                     结构化只决定本次优化结果如何分节。TASK 写用户原定动作，OUTPUT 补充实际需要的交付范围或格式。
                     重要未决参数继续保持原状态；不能因为模块或框架包含示例要素就新增交付要求。
-                    """ + PromptDeliverable.GUIDANCE);
+                    """ + (organizationCandidate ? PromptContentOrganization.GUIDANCE : "") + PromptDeliverable.GUIDANCE);
         }
         return new PromptRewriteStrategy("ASSESS_EXECUTION_GAPS", common
                 + "\n未指定生成模式时，简单邮件、纯译文或严格格式任务优先COMPACT；复杂多目标任务按依赖和交付组织STRUCTURED。");

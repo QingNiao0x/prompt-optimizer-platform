@@ -18,10 +18,20 @@ public final class NaturalPromptExecutionDetailsInstructions {
     public static final String CURRENT_TASK_VERSION = "execution-details-v2";
     /** 新请求默认增加交付对象指导与校验，继续复用 v2 的正文组织。 */
     public static final String DELIVERY_BOUNDARY_VERSION = "execution-details-v3";
+    /** 正文组织候选，仅在显式对照中启用，并继承 v3 的交付保护。 */
+    public static final String ORGANIZATION_VERSION = "execution-details-v4";
     public static final String ENHANCE = enhancement();
     public static final String CURRENT_TASK_ENHANCE = currentTaskEnhancement();
     public static final String DELIVERY_BOUNDARY_ENHANCE = replaceOnce(CURRENT_TASK_ENHANCE,
             "后续打算与本轮授权分开。", PromptDeliverable.GUIDANCE + "后续打算与本轮授权分开。");
+    public static final String ORGANIZATION_ENHANCE = replaceOnce(DELIVERY_BOUNDARY_ENHANCE,
+            "依据完整原始要求、适用上下文和实际题答，正文先写本轮要做什么、交付什么、有哪些明确边界，再写长期目标和背景细节。",
+            "使用完整原始要求、适用上下文和实际题答。\n" + PromptContentOrganization.GUIDANCE);
+
+    /** 正文候选继承已采用的提示词交付边界，不能因策略版本变化而漏检。 */
+    public static boolean checksPromptDelivery(String version) {
+        return DELIVERY_BOUNDARY_VERSION.equals(version) || ORGANIZATION_VERSION.equals(version);
+    }
 
     /** 替换v6对应的正文指导，响应协议、来源引文和范围校验继续复用。 */
     private static String enhancement() {
