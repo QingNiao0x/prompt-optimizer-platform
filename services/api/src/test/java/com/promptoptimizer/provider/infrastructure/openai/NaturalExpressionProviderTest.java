@@ -98,6 +98,33 @@ class NaturalExpressionProviderTest {
     }
 
     @Test
+    void usefulConsequenceUsesExistingAdditionCoverageAndStaysInDeliveredBody() throws Exception {
+        var input = input("表单误关会丢失录入，有修改时关闭前给提示。")
+                .withStrategyVersion(NaturalPromptExecutionDetailsInstructions.ORGANIZATION_VERSION);
+        String addition = "选择继续编辑时保留已填内容。";
+        String body = input.rawPrompt() + addition;
+        var builder = RestClient.builder();
+        var server = MockRestServiceServer.bindTo(builder).build();
+        var response = enhancement(input, body);
+        ((ObjectNode) response.path("task")).withArray("additions").addObject()
+                .put("text", addition).put("gap", "用户选择继续编辑后的录入状态不明确")
+                .put("benefit", "防止虽提示却仍清空用户录入").putArray("bodyQuotes").add(addition);
+        String instruction = NaturalPromptInstructions.enhancementInstruction(input.strategyVersion());
+        assertThat(instruction).contains("表面完成、实际不好用", "合理预见但仍未证实的后果")
+                .doesNotContain("询问能否复用或共用数据库表时");
+        expect(server, scope(input), input, NaturalPromptMaterialHandoffInstructions.PREPARE);
+        expect(server, response, input, instruction);
+        var result = provider(builder.build()).enhance(input, draft -> {
+            var task = draft.taskUnderstanding().resolve(input);
+            task.review().validateEnhancement(task, draft.optimizedPrompt());
+            return draft;
+        });
+        assertThat(result.optimizedPrompt()).isEqualTo(body);
+        assertThat(result.taskUnderstanding().additions()).extracting(NaturalTaskUnderstanding.Addition::text).containsExactly(addition);
+        server.verify();
+    }
+
+    @Test
     void currentTaskDirectCallKeepsTheRequestAndSendsOnlyApplicableContext() throws Exception {
         String raw = "我需要做一个常备流调队功能模块, 代码放在E:\\CompanyProject\\中科软\\二期项目\\智能流调\\btew-iefs-vue3\\src\\views\\ieis\\epidemiological-investigation-team\\epidemic-investigation目录中, 请先评估是否可以使用同一张数据库表，先给出结论，先不要修改代码。";
         String body = "本轮只评估能否共用数据库表，先查证再给出结论，不修改代码。";

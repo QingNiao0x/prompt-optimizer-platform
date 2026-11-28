@@ -18,15 +18,21 @@ public final class NaturalPromptExecutionDetailsInstructions {
     public static final String CURRENT_TASK_VERSION = "execution-details-v2";
     /** 新请求默认增加交付对象指导与校验，继续复用 v2 的正文组织。 */
     public static final String DELIVERY_BOUNDARY_VERSION = "execution-details-v3";
-    /** 正文组织候选，仅在显式对照中启用，并继承 v3 的交付保护。 */
+    /** 正文组织和实质补全候选，仅在显式对照中启用，并继承 v3 的交付保护。 */
     public static final String ORGANIZATION_VERSION = "execution-details-v4";
     public static final String ENHANCE = enhancement();
     public static final String CURRENT_TASK_ENHANCE = currentTaskEnhancement();
     public static final String DELIVERY_BOUNDARY_ENHANCE = replaceOnce(CURRENT_TASK_ENHANCE,
             "后续打算与本轮授权分开。", PromptDeliverable.GUIDANCE + "后续打算与本轮授权分开。");
-    public static final String ORGANIZATION_ENHANCE = replaceOnce(DELIVERY_BOUNDARY_ENHANCE,
+    private static final String ORGANIZED_BODY = replaceOnce(DELIVERY_BOUNDARY_ENHANCE,
             "依据完整原始要求、适用上下文和实际题答，正文先写本轮要做什么、交付什么、有哪些明确边界，再写长期目标和背景细节。",
             "使用完整原始要求、适用上下文和实际题答。\n" + PromptContentOrganization.GUIDANCE);
+    public static final String ORGANIZATION_ENHANCE = replaceOnce(ORGANIZED_BODY,
+            "只补充会改变本次执行或结论的内容，并按该任务挑选检查点。询问能否复用或共用数据库表时，可引导核对主表一行代表什么、类型字段的业务含义、子记录如何关联，以及共表是否影响现有查询、查重和权限。其他任务不要套用这组检查。",
+            """
+                    从原目标、材料和实际题答出发，想清哪种遗漏会让结果表面完成、实际不好用。优先补这个具体后果对应的一项行为、核查或完成条件。用户描述现象时，沿受影响的对象、动作前后及预期结果寻找容易遗漏的情形。
+                    材料已说明的事实放到对应动作旁；合理预见但仍未证实的后果写成可核查的条件，普通受托设计可以提出建议。影响本轮且必须由用户决定的业务规则保留为局部条件或待决项。
+                    用已有 additions 记录补充内容、解决的具体缺口和对执行的帮助，补充也须写进可复制正文。找不到实际影响时保留有效原句。""");
 
     /** 正文候选继承已采用的提示词交付边界，不能因策略版本变化而漏检。 */
     public static boolean checksPromptDelivery(String version) {
