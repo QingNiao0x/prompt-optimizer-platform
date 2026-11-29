@@ -31,6 +31,7 @@ import com.promptoptimizer.provider.domain.PlanningProviderRequest;
 import com.promptoptimizer.provider.domain.PlanningProviderResponse;
 import com.promptoptimizer.provider.domain.ProviderException;
 import com.promptoptimizer.provider.domain.ProviderResponseValidationException;
+import com.promptoptimizer.provider.domain.PromptContentOrganization;
 import com.promptoptimizer.provider.domain.ProviderFailureType;
 import com.promptoptimizer.template.domain.PromptTemplate;
 import org.slf4j.Logger;
@@ -237,7 +238,7 @@ public class OpenAiCompatiblePromptEnhancementProvider implements PromptEnhancem
     private final ObjectMapper objectMapper;
     private final OpenAiCompatibleProperties properties;
     private final PlatformModelCatalog modelCatalog;
-    private final boolean organizationCandidate;
+    private final PromptContentOrganization.Profile organizationProfile;
 
     public OpenAiCompatiblePromptEnhancementProvider(
             RestClient restClient,
@@ -265,11 +266,23 @@ public class OpenAiCompatiblePromptEnhancementProvider implements PromptEnhancem
             PlatformModelCatalog modelCatalog,
             boolean organizationCandidate
     ) {
+        this(restClient, objectMapper, properties, modelCatalog, organizationCandidate
+                ? PromptContentOrganization.Profile.ORGANIZATION : PromptContentOrganization.Profile.BASELINE);
+    }
+
+    /** 受控试验显式指定结构化指导，继续沿用同一响应协议和业务校验。 */
+    public OpenAiCompatiblePromptEnhancementProvider(
+            RestClient restClient,
+            ObjectMapper objectMapper,
+            OpenAiCompatibleProperties properties,
+            PlatformModelCatalog modelCatalog,
+            PromptContentOrganization.Profile organizationProfile
+    ) {
         this.restClient = Objects.requireNonNull(restClient, "restClient must not be null");
         this.objectMapper = Objects.requireNonNull(objectMapper, "objectMapper must not be null");
         this.properties = Objects.requireNonNull(properties, "properties must not be null");
         this.modelCatalog = modelCatalog;
-        this.organizationCandidate = organizationCandidate;
+        this.organizationProfile = Objects.requireNonNull(organizationProfile, "organizationProfile must not be null");
     }
 
     /**
@@ -290,7 +303,12 @@ public class OpenAiCompatiblePromptEnhancementProvider implements PromptEnhancem
         return retryWhenResponseIsInvalid(
                 requestBody,
                 this::requestEnhancement,
-                ENHANCEMENT_REPAIR_INSTRUCTION,
+                organizationProfile == PromptContentOrganization.Profile.DECISION_SCOPE
+                        ? ENHANCEMENT_REPAIR_INSTRUCTION + """
+                        若未决记录与校验冲突，先按原输入核对本轮动作和对象。
+                        由未来动作或范围外对象引出的疑问应从 ambiguities 和 assessment.gaps 一起去掉，不能改成 USER_DECISION 保留。
+                        真实未决条件仍只作用于它所影响的工作。
+                        """ : ENHANCEMENT_REPAIR_INSTRUCTION,
                 "prompt.optimize",
                 selectionSource(request.model()),
                 validation
@@ -621,7 +639,7 @@ public class OpenAiCompatiblePromptEnhancementProvider implements PromptEnhancem
     private ChatCompletionRequest buildRequest(EnhancementProviderRequest request) {
         var taskView = com.promptoptimizer.enhancement.service.impl.EffectiveTaskViewFactory.forProvider(request);
         var rewriteStrategy = com.promptoptimizer.provider.domain.PromptRewriteStrategy.forTask(
-                taskView, request.options().promptFormat(), organizationCandidate);
+                taskView, request.options().promptFormat(), organizationProfile);
         ProviderPromptPayload payload = new ProviderPromptPayload(
                 taskView.effectivePrompt(),
                 modelContext(request.context()),

@@ -98,6 +98,29 @@ class NaturalExpressionProviderTest {
     }
 
     @Test
+    void decisionScopePassesOriginalEvidenceWithoutInferredUploadRule() throws Exception {
+        var input = input("上传支持一次选多张图片或 PDF，最大 10 MB，不符合时给用户友好提示。限制按哪个对象计算由我决定。")
+                .withStrategyVersion(NaturalPromptExecutionDetailsInstructions.DECISION_SCOPE_VERSION);
+        var builder = RestClient.builder();
+        var server = MockRestServiceServer.bindTo(builder).build();
+        var preparation = scope(input);
+        // 历史 D03 在准备阶段先行把上限关联到整次选择，正文随后重复这一结论。
+        ((ObjectNode) preparation.path("actions").get(0)).put("text", "支持多选且单次选择最大 10 MB");
+        var body = "支持多选图片或 PDF。超过适用的 10 MB 上限时给出友好反馈，由用户决定按单文件还是合计校验。";
+        expect(server, preparation, input, NaturalPromptMaterialHandoffInstructions.PREPARE);
+        expect(server, enhancement(input, body), input,
+                NaturalPromptInstructions.enhancementInstruction(input.strategyVersion()), payload -> {
+                    var action = payload.at("/taskScope/actions/0");
+                    assertThat(action.path("timing").asText()).isEqualTo("CURRENT");
+                    assertThat(action.path("evidence").get(0).path("quote").asText()).isEqualTo(input.rawPrompt());
+                    assertThat(action.has("text") || action.has("condition")).isFalse();
+                    assertThat(payload.path("taskScope").toString()).doesNotContain("单次选择最大");
+                });
+        assertThat(provider(builder.build()).enhance(input, draft -> draft).optimizedPrompt()).isEqualTo(body);
+        server.verify();
+    }
+
+    @Test
     void usefulConsequenceUsesExistingAdditionCoverageAndStaysInDeliveredBody() throws Exception {
         var input = input("表单误关会丢失录入，有修改时关闭前给提示。")
                 .withStrategyVersion(NaturalPromptExecutionDetailsInstructions.ORGANIZATION_VERSION);

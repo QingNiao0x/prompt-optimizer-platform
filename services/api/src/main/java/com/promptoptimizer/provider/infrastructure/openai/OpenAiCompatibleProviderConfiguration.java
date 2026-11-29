@@ -82,14 +82,19 @@ public class OpenAiCompatibleProviderConfiguration {
             ObjectMapper objectMapper,
             OpenAiCompatibleProperties properties,
             ObjectProvider<PlatformModelCatalog> modelCatalog,
-            @Value("${app.enhancement.structured.organization-candidate:false}") boolean organizationCandidate
+            @Value("${app.enhancement.structured.organization-candidate:false}") boolean organizationCandidate,
+            @Value("${app.enhancement.structured.decision-scope-candidate:false}") boolean decisionScopeCandidate
     ) {
+        var profile = decisionScopeCandidate
+                ? com.promptoptimizer.provider.domain.PromptContentOrganization.Profile.DECISION_SCOPE
+                : organizationCandidate ? com.promptoptimizer.provider.domain.PromptContentOrganization.Profile.ORGANIZATION
+                : com.promptoptimizer.provider.domain.PromptContentOrganization.Profile.BASELINE;
         return new OpenAiCompatiblePromptEnhancementProvider(
                 openAiCompatibleRestClient,
                 objectMapper,
                 properties,
                 modelCatalog.getIfAvailable(),
-                organizationCandidate
+                profile
         );
     }
 

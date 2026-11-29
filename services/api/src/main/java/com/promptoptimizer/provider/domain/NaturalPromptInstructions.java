@@ -64,6 +64,7 @@ public final class NaturalPromptInstructions {
             case NaturalPromptExecutionDetailsInstructions.CURRENT_TASK_VERSION -> NaturalPromptExecutionDetailsInstructions.CURRENT_TASK_ENHANCE;
             case NaturalPromptExecutionDetailsInstructions.DELIVERY_BOUNDARY_VERSION -> NaturalPromptExecutionDetailsInstructions.DELIVERY_BOUNDARY_ENHANCE;
             case NaturalPromptExecutionDetailsInstructions.ORGANIZATION_VERSION -> NaturalPromptExecutionDetailsInstructions.ORGANIZATION_ENHANCE;
+            case NaturalPromptExecutionDetailsInstructions.DECISION_SCOPE_VERSION -> NaturalPromptExecutionDetailsInstructions.DECISION_SCOPE_ENHANCE;
             case NaturalPromptProjectTaskInstructions.VERSION -> NaturalPromptProjectTaskInstructions.ENHANCE;
             case NaturalPromptProjectTaskInstructions.EVIDENCE_VERSION -> NaturalPromptProjectTaskInstructions.EVIDENCE_ENHANCE;
             case NaturalPromptInternalDesignInstructions.VERSION -> NaturalPromptInternalDesignInstructions.ENHANCE;
@@ -145,7 +146,8 @@ public final class NaturalPromptInstructions {
                     NaturalPromptExecutionDetailsInstructions.CURRENT_TASK_VERSION,
                     NaturalPromptExecutionDetailsInstructions.DELIVERY_BOUNDARY_VERSION
                     -> NaturalPromptMaterialHandoffInstructions.PLAN;
-            case NaturalPromptExecutionDetailsInstructions.ORGANIZATION_VERSION -> NaturalPromptExecutionDetailsInstructions.ORGANIZATION_PLAN;
+            case NaturalPromptExecutionDetailsInstructions.ORGANIZATION_VERSION,
+                    NaturalPromptExecutionDetailsInstructions.DECISION_SCOPE_VERSION -> NaturalPromptExecutionDetailsInstructions.ORGANIZATION_PLAN;
             case NaturalPromptInternalDesignInstructions.VERSION -> NaturalPromptPlanContextInstructions.PLAN;
             case NaturalPromptSimplifiedInstructions.VERSION -> NaturalPromptSimplifiedInstructions.PLAN;
             case NaturalPromptContextualRewriteInstructions.VERSION -> NaturalPromptContextualRewriteInstructions.PLAN;

@@ -797,7 +797,18 @@ public class OpenAiCompatibleNaturalPromptProvider implements NaturalPromptProvi
                         .map(com.promptoptimizer.enhancement.dto.PlanAnswer::questionId).toList()));
             }
             if (scope != null && payload instanceof com.fasterxml.jackson.databind.node.ObjectNode scoped) {
-                scoped.set("taskScope", json.valueToTree(scope));
+                if (NaturalPromptExecutionDetailsInstructions.DECISION_SCOPE_VERSION.equals(input.strategyVersion())) {
+                    // 准备模型对动作及条件的转述可能已替用户作决定。交给下一阶段的是原有引文索引；
+                    // 原文、实际题答和适用材料仍在同一请求内，完整范围记录只用于后台核验。
+                    var index = scoped.putObject("taskScope");
+                    var actions = index.putArray("actions");
+                    scope.actions().forEach(action -> actions.addObject().put("timing", action.timing().name())
+                            .set("evidence", json.valueToTree(action.evidence())));
+                    index.putObject("response").put("basis", scope.response().basis().name())
+                            .set("evidence", json.valueToTree(scope.response().evidence()));
+                } else {
+                    scoped.set("taskScope", json.valueToTree(scope));
+                }
             }
             if (requirements != null && payload instanceof com.fasterxml.jackson.databind.node.ObjectNode registered) {
                 registered.set("preparedRequirements", json.valueToTree(requirements));

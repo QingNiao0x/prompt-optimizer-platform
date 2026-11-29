@@ -106,6 +106,8 @@ app:
     structured:
       # 对照环境显式开启正文组织候选。
       organization-candidate: ${STRUCTURED_ORGANIZATION_CANDIDATE:false}
+      # 仅对照已确定范围与真正未决项，优先于旧正文组织候选。
+      decision-scope-candidate: ${STRUCTURED_DECISION_SCOPE_CANDIDATE:false}
   context:
     vision:
       # 资料先在本机解析；只有用户确认模型、页码与隐私后才外发，每页一次尝试，不自动重试。

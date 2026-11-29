@@ -50,6 +50,13 @@ public record PromptRewriteStrategy(String mode, String instruction) {
 
     /** 结构化候选仅改变正文组织，四要素的响应结构及已有客户端入口继续复用。 */
     public static PromptRewriteStrategy forTask(EffectiveTaskView task, PromptFormat format, boolean organizationCandidate) {
+        return forTask(task, format, organizationCandidate
+                ? PromptContentOrganization.Profile.ORGANIZATION : PromptContentOrganization.Profile.BASELINE);
+    }
+
+    /** 将本轮对象与实际未决条件一起交给结构化策略，旧组织候选继续可回放。 */
+    public static PromptRewriteStrategy forTask(EffectiveTaskView task, PromptFormat format,
+                                                PromptContentOrganization.Profile organizationProfile) {
         boolean research = task.intent().templateCode() == com.promptoptimizer.enhancement.domain.TemplateCode.RESEARCH_ANALYSIS
                 || task.intent().deliveryProfile() == com.promptoptimizer.template.domain.TaskDeliveryProfile.ACADEMIC_METHODS;
         String common = GAP_GUIDANCE + (research ? RESEARCH_GUIDANCE : "") + task.meaning().evaluationGuidance()
@@ -67,9 +74,14 @@ public record PromptRewriteStrategy(String mode, String instruction) {
         }
         if (format == PromptFormat.STRUCTURED) {
             // 结构化已由模块分工负责布局，不再叠加十二框架的另一套模块次序；任务语义与安全仍共用。
-            String candidateGuidance = organizationCandidate ? PromptContentOrganization.GUIDANCE : "";
-            if (organizationCandidate && !task.confirmedDecisions().isEmpty()) {
+            boolean usesOrganization = organizationProfile != PromptContentOrganization.Profile.BASELINE;
+            String candidateGuidance = usesOrganization ? PromptContentOrganization.GUIDANCE : "";
+            if (usesOrganization && !task.confirmedDecisions().isEmpty()) {
                 candidateGuidance += PromptContentOrganization.ANSWERED_BRANCH_GUIDANCE;
+            }
+            if (organizationProfile == PromptContentOrganization.Profile.DECISION_SCOPE) {
+                candidateGuidance += PromptContentOrganization.DECISION_SCOPE
+                        + "在填写 assessment.gaps 与 ambiguities 前，核对问题所指的动作和对象在本轮范围内，且原输入没有确定答案。";
             }
             return new PromptRewriteStrategy("FOCUSED_MODULES", common + "\n" + """
                     本次采用结构化表达，assessment.presentation=STRUCTURED。先划清模块职责再生成正文：背景只留影响执行的事实，任务集中表达目标与动作，输出明确交付，约束集中表达业务边界；有独立检查价值时才加验收。

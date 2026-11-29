@@ -2,6 +2,17 @@ package com.promptoptimizer.provider.domain;
 
 /** 共享正文组织指导。仅由候选策略选用，服务端响应结构由各增强链路负责。 */
 public final class PromptContentOrganization {
+    /** BASELINE 用于日常入口，ORGANIZATION 重放原组织候选，DECISION_SCOPE 用于新一轮范围对照。 */
+    public enum Profile {
+        BASELINE, ORGANIZATION, DECISION_SCOPE
+    }
+
+    /** 覆盖所有正文位置，避免保留了未决记录却在任务或验收中已经替用户选定。 */
+    public static final String DECISION_SCOPE = """
+            从本轮委托确定动作和对象，再把已定条件、用户保留的选择分别贴回所属动作。对真正未定的选择，用中性表述写共同要求；仅在受影响处交代待定的差异，逐段核对措辞没有预设任何选项。
+            未来打算、举例、明确排除的对象不增加当前义务；仅因另一个对象也可以纳入，不形成待确认事项。原文明确纳入的对象仍须处理。只有共同工作确实依赖用户未作的选择，才设相应前提。
+            """;
+
     /** 多对象对齐与就近表达适用于自然正文及结构化分节。 */
     public static final String GUIDANCE = """
             让本轮动作、实际交付及限制最容易找到。将原文的未来计划作为背景，保留动作顺序、条件和授权范围。

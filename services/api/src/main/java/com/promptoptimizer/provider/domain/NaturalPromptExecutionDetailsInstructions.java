@@ -20,6 +20,8 @@ public final class NaturalPromptExecutionDetailsInstructions {
     public static final String DELIVERY_BOUNDARY_VERSION = "execution-details-v3";
     /** 正文、实质补全及 Plan 候选，仅在显式对照中启用，并继承 v3 的交付保护。 */
     public static final String ORGANIZATION_VERSION = "execution-details-v4";
+    /** 只在受控对照中选用，保留已确定的动作与用户仍掌握的决定。 */
+    public static final String DECISION_SCOPE_VERSION = "execution-details-v5";
     public static final String ENHANCE = enhancement();
     public static final String CURRENT_TASK_ENHANCE = currentTaskEnhancement();
     public static final String DELIVERY_BOUNDARY_ENHANCE = replaceOnce(CURRENT_TASK_ENHANCE,
@@ -34,6 +36,10 @@ public final class NaturalPromptExecutionDetailsInstructions {
                     材料已说明的事实放到对应动作旁；合理预见但仍未证实的后果写成可核查的条件，普通受托设计可以提出建议。影响本轮且必须由用户决定的业务规则保留为局部条件或待决项。
                     用已有 additions 记录补充内容、解决的具体缺口和对执行的帮助，补充也须写进可复制正文。找不到实际影响时保留有效原句。
                     """ + PromptContentOrganization.ANSWERED_BRANCH_GUIDANCE);
+    /** 以已核验的范围引文辅助原始输入，避免将准备模型的概括作为新事实。 */
+    public static final String DECISION_SCOPE_ENHANCE = replaceOnce(ORGANIZATION_ENHANCE,
+            "影响本轮且必须由用户决定的业务规则保留为局部条件或待决项。",
+            "taskScope 仅索引原句，按原始委托、材料和实际答复解释其含义。\n" + PromptContentOrganization.DECISION_SCOPE);
     /** 复用 Plan 响应协议，细化提问依据及零问题时的继续条件。 */
     public static final String ORGANIZATION_PLAN = replaceOnce(NaturalPromptMaterialHandoffInstructions.PLAN,
             "仅能说明不同答案会改变结果，不足以提问；须说明为什么该信息或决定不能由执行者在原任务内完成。",
@@ -43,7 +49,8 @@ public final class NaturalPromptExecutionDetailsInstructions {
 
     /** 正文候选继承已采用的提示词交付边界，不能因策略版本变化而漏检。 */
     public static boolean checksPromptDelivery(String version) {
-        return DELIVERY_BOUNDARY_VERSION.equals(version) || ORGANIZATION_VERSION.equals(version);
+        return DELIVERY_BOUNDARY_VERSION.equals(version) || ORGANIZATION_VERSION.equals(version)
+                || DECISION_SCOPE_VERSION.equals(version);
     }
 
     /** 替换v6对应的正文指导，响应协议、来源引文和范围校验继续复用。 */
