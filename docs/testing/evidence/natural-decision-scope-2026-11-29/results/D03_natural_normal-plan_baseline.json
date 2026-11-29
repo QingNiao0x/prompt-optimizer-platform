@@ -1,0 +1,43 @@
+{
+  "id" : "D03",
+  "form" : "natural",
+  "workflow" : "normal-plan",
+  "arm" : "baseline",
+  "guidance" : "execution-details-v3",
+  "questions" : [ {
+    "id" : "q1",
+    "question" : "10 MB 上限按哪个对象计算？",
+    "hint" : "该选择直接决定校验逻辑（逐文件校验还是累加本次选择总量）以及超限提示的措辞与触发时机，原文明确此决定权归用户。",
+    "type" : "SINGLE_CHOICE",
+    "options" : [ {
+      "id" : "per_file",
+      "label" : "按单个文件计算",
+      "description" : "每个图片或 PDF 文件各自不超过 10 MB，多选时逐个校验。",
+      "answer" : "10 MB 限制按单个文件计算，每个文件独立校验。",
+      "recommended" : false,
+      "recommendationReason" : ""
+    }, {
+      "id" : "total_selection",
+      "label" : "按本次选择合计计算",
+      "description" : "一次选择的所有图片和 PDF 合计不超过 10 MB。",
+      "answer" : "10 MB 限制按本次选择的合计大小计算。",
+      "recommended" : false,
+      "recommendationReason" : ""
+    } ],
+    "examples" : [ ],
+    "allowCustomAnswer" : true
+  } ],
+  "submittedAnswers" : [ {
+    "questionId" : "q1",
+    "question" : "10 MB 上限按哪个对象计算？",
+    "answer" : "10 MB 限制按本次选择的合计大小计算。"
+  } ],
+  "body" : "请实现上传功能：支持一次选择多张图片或 PDF；本次选择的合计大小不得超过 10 MB，超过时向用户给出友好提示。",
+  "actualAnswers" : [ {
+    "questionId" : "q1",
+    "question" : "10 MB 上限按哪个对象计算？",
+    "answer" : "10 MB 限制按本次选择的合计大小计算。"
+  } ],
+  "chainVersion" : "execution-details-v3",
+  "status" : "DELIVERED"
+}

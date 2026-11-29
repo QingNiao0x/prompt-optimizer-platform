@@ -1,0 +1,50 @@
+{
+  "id" : "DC",
+  "form" : "natural",
+  "workflow" : "normal-plan",
+  "arm" : "baseline",
+  "guidance" : "execution-details-v3",
+  "questions" : [ {
+    "id" : "q1",
+    "question" : "本次审批通知实际需要启用哪些渠道？",
+    "hint" : "用户已明确渠道需由自己确定；渠道范围直接决定要实现哪些通知路径、哪些审计记录，以及邮件重试和站内信未读标记是否都在本次交付内。",
+    "type" : "SINGLE_CHOICE",
+    "options" : [ {
+      "id" : "both",
+      "label" : "邮件和站内信都启用",
+      "description" : "两种渠道都实现，均记录审计。",
+      "answer" : "本次同时实现邮件通知（失败重试）与站内信通知（创建时标记未读），两种渠道都记录发送或写入审计。",
+      "recommended" : false,
+      "recommendationReason" : ""
+    }, {
+      "id" : "email_only",
+      "label" : "仅启用邮件",
+      "description" : "只实现邮件通知及审计，站内信规则暂不落地。",
+      "answer" : "本次仅实现邮件通知（失败重试）并记录审计，站内信通知不在本次范围内。",
+      "recommended" : false,
+      "recommendationReason" : ""
+    }, {
+      "id" : "inbox_only",
+      "label" : "仅启用站内信",
+      "description" : "只实现站内信通知及审计，邮件规则暂不落地。",
+      "answer" : "本次仅实现站内信通知（创建时标记未读）并记录审计，邮件通知不在本次范围内。",
+      "recommended" : false,
+      "recommendationReason" : ""
+    } ],
+    "examples" : [ ],
+    "allowCustomAnswer" : true
+  } ],
+  "submittedAnswers" : [ {
+    "questionId" : "q1",
+    "question" : "本次审批通知实际需要启用哪些渠道？",
+    "answer" : "本次仅实现站内信通知（创建时标记未读）并记录审计，邮件通知不在本次范围内。"
+  } ],
+  "body" : "请给审批流程加通知功能。本次只实现站内信通知：站内信创建时标记为未读，并记录写入审计。邮件通知不在本次范围内，不要实现邮件渠道，也不要为邮件失败重试做任何改动。完成后请说明站内信通知的接入位置、未读标记和审计记录分别落在哪里，以及本次未涉及邮件渠道。",
+  "actualAnswers" : [ {
+    "questionId" : "q1",
+    "question" : "本次审批通知实际需要启用哪些渠道？",
+    "answer" : "本次仅实现站内信通知（创建时标记未读）并记录审计，邮件通知不在本次范围内。"
+  } ],
+  "chainVersion" : "execution-details-v3",
+  "status" : "DELIVERED"
+}

@@ -1,0 +1,11 @@
+{
+  "id" : "D26",
+  "form" : "natural",
+  "workflow" : "direct",
+  "arm" : "candidate",
+  "guidance" : "execution-details-v5",
+  "body" : "准备后续从旧主表迁移到新主表，沿用源ID，三张子表不动。当前先比对新旧主表绑定的字典是否一致，字典不同再比选项值。\n\n已知情况：状态字段旧表绑定字典A，取值1=有效，0=停用；新表绑定字典B，取值1=有效，2=停用。类别字段两侧均绑定字典C。仅评估输入，无实际数据库。\n\n请据此完成本次比对：先逐字段核对新旧主表绑定的字典是否一致，对字典不一致的字段再比对选项值，并说明差异对沿用源ID迁移的影响。类别字段两侧同为字典C，核对绑定一致即可，无需再比选项值。",
+  "actualAnswers" : null,
+  "chainVersion" : "execution-details-v5",
+  "status" : "DELIVERED"
+}

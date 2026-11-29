@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import { createServer } from 'node:http';
 import { execFileSync, spawn } from 'node:child_process';
-import { mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 
 const batch = resolve(process.argv[2]);
@@ -20,21 +20,39 @@ const sources = ['cases.json', 'holdout.json', base + '/OrganizationPaths.java',
   'services/api/src/main/java/com/promptoptimizer/provider/domain/NaturalPromptExecutionDetailsInstructions.java',
   'services/api/src/main/java/com/promptoptimizer/provider/domain/PromptRewriteStrategy.java'];
 const manifestFile = join(batch, 'protocol.json');
+const studyFile = join(batch, 'study.json');
+const study = existsSync(studyFile) ? read(studyFile) : null;
+const frozenHash = file => study
+  ? createHash('sha256').update(readFileSync(file, 'utf8').replaceAll('\r\n', '\n')).digest('hex')
+  : hash(file);
+// 新实验单独冻结题集、判据与产品提交。旧批次通过其归档提交重现。
+if (study) {
+  assert.equal(study.candidate, 'v5');
+  sources.push('study.json');
+}
 if (mode === 'freeze') {
   const head = execFileSync('git', ['rev-parse', 'HEAD'], { encoding: 'utf8' }).trim();
   save(manifestFile, {
     codeCommit: head, model, temperature: 0.2, thinking: 'disabled', maximum: 200,
-    phaseLimits: { development: 104, holdout: 70, works: 26 },
-    files: Object.fromEntries(sources.map(file => [file, hash(file.endsWith('.json') ? join(batch, file) : file)])),
+    phaseLimits: study?.phaseLimits ?? { development: 104, holdout: 70, works: 26 },
+    ...(study && { candidate: study.candidate }),
+    files: Object.fromEntries(sources.map(file => [file, frozenHash(file.endsWith('.json') ? join(batch, file) : file)])),
   });
   process.exit(0);
 }
 const protocol = read(manifestFile);
+if (study) {
+  assert.equal(protocol.candidate, study.candidate);
+  const git = (...args) => execFileSync('git', args, { encoding: 'utf8' }).trim();
+  // 阻止使用冻结后改过的业务代码；测试原件可在另一提交中归档。
+  assert.equal(git('diff', '--name-only', protocol.codeCommit, '--', 'services/api/src/main'), '');
+  assert.equal(git('ls-files', '--others', '--exclude-standard', '--', 'services/api/src/main'), '');
+}
 assert.equal(protocol.maximum, 200);
 assert.equal(protocol.model, model);
 assert.equal(protocol.phaseLimits.development + protocol.phaseLimits.holdout + protocol.phaseLimits.works, 200);
 for (const [file, expected] of Object.entries(protocol.files)) {
-  assert.equal(hash(file.endsWith('.json') ? join(batch, file) : file), expected, file);
+  assert.equal(frozenHash(file.endsWith('.json') ? join(batch, file) : file), expected, file);
 }
 
 const traceDir = join(batch, 'traces');
@@ -71,6 +89,11 @@ if (mode === 'review') {
 }
 assert(Object.hasOwn(protocol.phaseLimits, mode));
 assert(process.env.MODEL_API_KEY, '本机评测模型凭据缺失');
+if (study && mode !== 'development') {
+  // 关闭上一阶段再启动下一阶段，避免并行进程共享同一计数器。
+  const previous = mode === 'works' ? 'holdout' : 'development';
+  assert.equal(read(join(batch, previous + '.closure.json')).completed, true);
+}
 for (const dir of [traceDir, outputDir, workDir]) mkdirSync(dir, { recursive: true });
 save(join(batch, mode + '.started.json'), { at: new Date().toISOString() });
 let inFlight = false;
@@ -105,13 +128,25 @@ async function invoke(payload, job) {
 }
 
 const before = trials().length;
+let completed = false;
 try {
   if (mode === 'works') {
-    for (const sample of read(join(batch, 'cases.json')).filter(item => item.work)) {
-      for (const arm of ['raw', 'baseline', 'candidate']) {
-        const result = arm === 'raw' ? { body: sample.raw } : read(join(outputDir, `${sample.id}_natural_direct_${arm}.json`));
-        if (!result.body) continue;
+    const samples = read(join(batch, 'cases.json'));
+    if (study) samples.push(...read(join(batch, 'holdout.json')));
+    for (const sample of samples.filter(item => item.work)) {
+      const arms = ['raw', 'baseline', 'candidate'];
+      if (study) {
+        const offset = createHash('sha256').update(sample.id).digest()[0] % arms.length;
+        arms.push(...arms.splice(0, offset));
+      }
+      for (const arm of arms) {
         const job = `${sample.id}_${arm}`;
+        const form = sample.workForm ?? 'natural';
+        const result = arm === 'raw' ? { body: sample.raw } : read(join(outputDir, `${sample.id}_${form}_direct_${arm}.json`));
+        if (!result.body) {
+          save(join(workDir, job + '.json'), { status: 'MISSING_BODY' });
+          continue;
+        }
         const response = await invoke({ max_tokens: 4000, messages: [
           { role: 'system', content: '根据用户需求和同样的材料完成实际作品。按原任务授权执行。材料不足处明确局部限制。' },
           { role: 'user', content: JSON.stringify({ prompt: result.body, material: sample.material, authorizedScope: sample.scope }) },
@@ -139,12 +174,15 @@ try {
       const input = join(batch, mode === 'holdout' ? 'holdout.json' : 'cases.json');
       const account = join(repo, 'tmp/local-acceptance/account.json');
       const child = spawn(java, ['-Xmx384m', '--class-path', join(repo, 'services/api/target/classes') + ';' + dependencies,
-        '--source', '21', join(repo, base, 'OrganizationPaths.java'), account, String(server.address().port), input, outputDir],
+        '--source', '21', join(repo, base, 'OrganizationPaths.java'), account, String(server.address().port), input, outputDir,
+        ...(study ? [study.candidate] : [])],
         { stdio: 'inherit', env: Object.fromEntries(Object.entries(process.env).filter(([key]) => key !== 'MODEL_API_KEY')) });
       assert.equal(await new Promise((resolve, reject) => { child.once('error', reject); child.once('exit', resolve); }), 0);
       if (upstreamRefused) process.exitCode = 1;
     } finally { server.close(); }
   }
+  completed = !upstreamRefused;
 } finally {
-  save(join(batch, mode + '.closure.json'), { attempts: trials().length - before, cumulative: trials().length, upstreamRefused });
+  save(join(batch, mode + '.closure.json'), { attempts: trials().length - before, cumulative: trials().length, upstreamRefused,
+    ...(study && { completed }) });
 }

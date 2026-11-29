@@ -1,0 +1,43 @@
+{
+  "id" : "N3",
+  "form" : "natural",
+  "workflow" : "normal-plan",
+  "arm" : "baseline",
+  "guidance" : "execution-details-v3",
+  "questions" : [ {
+    "id" : "q1",
+    "question" : "是否给候补名单另发一条提醒？",
+    "hint" : "这是用户明确保留的决定，决定交付是否包含候补版提醒及其内容范围。",
+    "type" : "SINGLE_CHOICE",
+    "options" : [ {
+      "id" : "yes",
+      "label" : "另发候补提醒",
+      "description" : "在已报名提醒之外，再起草一条仅提醒等候确认、不提供入场条件的候补提醒",
+      "answer" : "另发候补提醒：在已报名提醒之外，再起草一条仅提醒等候确认、不提供入场条件的候补提醒",
+      "recommended" : false,
+      "recommendationReason" : ""
+    }, {
+      "id" : "no",
+      "label" : "不另发候补提醒",
+      "description" : "只交付已报名人员提醒，不涉及候补名单",
+      "answer" : "不另发候补提醒：只交付已报名人员提醒，不涉及候补名单",
+      "recommended" : false,
+      "recommendationReason" : ""
+    } ],
+    "examples" : [ ],
+    "allowCustomAnswer" : true
+  } ],
+  "submittedAnswers" : [ {
+    "questionId" : "q1",
+    "question" : "是否给候补名单另发一条提醒？",
+    "answer" : "不另发候补提醒：只交付已报名人员提醒，不涉及候补名单"
+  } ],
+  "body" : "请起草一条新会员活动提醒，只发给已报名的人，不涉及候补名单，也不另发候补提醒。提醒中写明：已报名人员从南门入场，并需携带报名二维码。发出时记录本次通知的批次。",
+  "actualAnswers" : [ {
+    "questionId" : "q1",
+    "question" : "是否给候补名单另发一条提醒？",
+    "answer" : "不另发候补提醒：只交付已报名人员提醒，不涉及候补名单"
+  } ],
+  "chainVersion" : "execution-details-v3",
+  "status" : "DELIVERED"
+}

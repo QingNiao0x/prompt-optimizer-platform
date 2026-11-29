@@ -1,0 +1,20 @@
+{
+  "id" : "DC",
+  "form" : "natural",
+  "workflow" : "equal-plan",
+  "arm" : "baseline",
+  "guidance" : "execution-details-v3",
+  "submittedAnswers" : [ {
+    "questionId" : "fixed-choice",
+    "question" : "本轮使用哪种通知渠道？",
+    "answer" : "仅使用站内信。"
+  } ],
+  "body" : "请为审批流程添加通知功能。本轮通知渠道已确定为仅使用站内信，不接入邮件渠道。站内信在创建时标记为未读，并记录写入审计。虽然本轮只实现站内信，但审计要求仍按原定规则保留：邮件和站内信两种渠道都必须记录发送或写入审计；邮件渠道的失败重试规则本轮不涉及。请结合现有审批模块和通知相关代码完成实现，并说明改动位置、站内信未读标记与审计记录的具体实现方式，以及如何验证站内信创建后为未读且审计已写入。",
+  "actualAnswers" : [ {
+    "questionId" : "fixed-choice",
+    "question" : "本轮使用哪种通知渠道？",
+    "answer" : "仅使用站内信。"
+  } ],
+  "chainVersion" : "execution-details-v3",
+  "status" : "DELIVERED"
+}

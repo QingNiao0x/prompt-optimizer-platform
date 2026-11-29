@@ -1,0 +1,50 @@
+{
+  "id" : "DC",
+  "form" : "natural",
+  "workflow" : "normal-plan",
+  "arm" : "candidate",
+  "guidance" : "execution-details-v5",
+  "questions" : [ {
+    "id" : "q1",
+    "question" : "审批通知需要启用哪些渠道？",
+    "hint" : "用户明确保留渠道决定权，渠道选择直接决定实现范围与审计覆盖对象。",
+    "type" : "MULTIPLE_CHOICE",
+    "options" : [ {
+      "id" : "email",
+      "label" : "仅邮件",
+      "description" : "只实现邮件通知及失败重试与发送审计",
+      "answer" : "仅启用邮件渠道，实现邮件通知、失败重试和发送审计",
+      "recommended" : false,
+      "recommendationReason" : ""
+    }, {
+      "id" : "inbox",
+      "label" : "仅站内信",
+      "description" : "只实现站内信通知及创建时标记未读与写入审计",
+      "answer" : "仅启用站内信渠道，实现站内信通知、创建时标记未读和写入审计",
+      "recommended" : false,
+      "recommendationReason" : ""
+    }, {
+      "id" : "both",
+      "label" : "邮件和站内信",
+      "description" : "两种渠道都实现，各自按已定规则记录审计",
+      "answer" : "同时启用邮件和站内信渠道，邮件失败重试、站内信创建时标记未读，两种渠道都记录审计",
+      "recommended" : false,
+      "recommendationReason" : ""
+    } ],
+    "examples" : [ ],
+    "allowCustomAnswer" : true
+  } ],
+  "submittedAnswers" : [ {
+    "questionId" : "q1",
+    "question" : "审批通知需要启用哪些渠道？",
+    "answer" : "仅启用站内信渠道，实现站内信通知、创建时标记未读和写入审计"
+  } ],
+  "body" : "给审批流程加通知功能。通知渠道已确定为仅启用站内信，不启用邮件渠道。站内信通知需在创建时标记为未读，并写入审计记录。请按此实现审批通知功能。",
+  "actualAnswers" : [ {
+    "questionId" : "q1",
+    "question" : "审批通知需要启用哪些渠道？",
+    "answer" : "仅启用站内信渠道，实现站内信通知、创建时标记未读和写入审计"
+  } ],
+  "chainVersion" : "execution-details-v5",
+  "status" : "DELIVERED"
+}

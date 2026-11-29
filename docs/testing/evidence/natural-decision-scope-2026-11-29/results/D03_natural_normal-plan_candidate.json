@@ -1,0 +1,43 @@
+{
+  "id" : "D03",
+  "form" : "natural",
+  "workflow" : "normal-plan",
+  "arm" : "candidate",
+  "guidance" : "execution-details-v5",
+  "questions" : [ {
+    "id" : "sizeLimitScope",
+    "question" : "10 MB 上限按哪个对象计算？",
+    "hint" : "这决定校验逻辑是逐文件判断还是对本次选择合计判断，也决定友好提示的措辞与触发时机；原文明确该决定权在用户。",
+    "type" : "SINGLE_CHOICE",
+    "options" : [ {
+      "id" : "perFile",
+      "label" : "按单个文件计算",
+      "description" : "每个图片或 PDF 文件各自不超过 10 MB，多文件可同时上传",
+      "answer" : "按单个文件计算：每个文件各自不超过 10 MB，超出该值的单个文件触发友好提示",
+      "recommended" : false,
+      "recommendationReason" : ""
+    }, {
+      "id" : "totalSelection",
+      "label" : "按本次选择合计计算",
+      "description" : "本次选择的全部文件总大小不超过 10 MB",
+      "answer" : "按本次选择合计计算：本次选择的全部文件总大小不超过 10 MB，合计超出时触发友好提示",
+      "recommended" : false,
+      "recommendationReason" : ""
+    } ],
+    "examples" : [ ],
+    "allowCustomAnswer" : true
+  } ],
+  "submittedAnswers" : [ {
+    "questionId" : "sizeLimitScope",
+    "question" : "10 MB 上限按哪个对象计算？",
+    "answer" : "按本次选择合计计算：本次选择的全部文件总大小不超过 10 MB，合计超出时触发友好提示"
+  } ],
+  "body" : "实现上传功能：支持一次选择多张图片或 PDF。大小上限按本次选择的全部文件合计计算，即本次选择的全部文件总大小不超过 10 MB；合计超出时给用户友好提示。",
+  "actualAnswers" : [ {
+    "questionId" : "sizeLimitScope",
+    "question" : "10 MB 上限按哪个对象计算？",
+    "answer" : "按本次选择合计计算：本次选择的全部文件总大小不超过 10 MB，合计超出时触发友好提示"
+  } ],
+  "chainVersion" : "execution-details-v5",
+  "status" : "DELIVERED"
+}
