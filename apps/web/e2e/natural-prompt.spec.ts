@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { expect, test, type Page } from '@playwright/test';
-import type { OptimizationRequest, OptimizationResult } from '../src/types/api';
+import type { OptimizationRequest, OptimizationResult, PlanQuestion } from '../src/types/api';
 import { mockAuthentication } from './authFixture';
 import { openWorkbenchPane } from './workbenchPanes';
 
@@ -19,7 +19,8 @@ const fixture = (): OptimizationResult => ({
 });
 
 /** 固定响应验证浏览器闭环；路由白名单阻止测试误发真实模型请求，不创建用户账号。 */
-const setup = async (page: Page, planning: 'off' | 'zero' | 'question', overrides: Partial<OptimizationResult> = {}) => {
+const setup = async (page: Page, planning: 'off' | 'zero' | 'question', overrides: Partial<OptimizationResult> = {},
+  replayQuestions?: PlanQuestion[]) => {
   await page.route('**/api/**', route => route.fulfill({ status: 501,
     json: { error: { message: '此自然增强夹具未登记接口' } } }));
   await mockAuthentication(page);
@@ -42,15 +43,15 @@ const setup = async (page: Page, planning: 'off' | 'zero' | 'question', override
       return route.fulfill({ json: { data: {
         summary: '仅确认用户保留的交付日期', templateCode: 'AUTO', provider: fixture().provider,
         latencyMs: 1, planId: '22222222-2222-4222-8222-222222222222',
-        questions: planning === 'zero' ? [] : [{ id: 'date', question: '如何处理新日期？', hint: '影响邮件承诺',
-          type: 'FREE_TEXT', options: [], examples: [], allowCustomAnswer: true }],
+        questions: replayQuestions ?? (planning === 'zero' ? [] : [{ id: 'date', question: '如何处理新日期？', hint: '影响邮件承诺',
+          type: 'FREE_TEXT', options: [], examples: [], allowCustomAnswer: true }]),
       } } });
     }
     if (path === '/api/v2/optimizations') {
       const input = route.request().postDataJSON() as OptimizationRequest;
       state.requests.push(input);
       const current = { ...fixture(), ...overrides };
-      if (input.planConfirmation?.answers.length) current.optimizedPrompt += '\n' + input.planConfirmation.answers[0]!.answer;
+      if (!replayQuestions && input.planConfirmation?.answers.length) current.optimizedPrompt += '\n' + input.planConfirmation.answers[0]!.answer;
       state.current = current;
       // 原生TEXT协议省略sections，验证API适配器不会要求模型制造四段。
       return route.fulfill({ json: { data: { ...current, sections: undefined } } });
@@ -168,6 +169,52 @@ if (liveReplay) {
       await expect(detail.nth(1)).toHaveText(result.body!);
     });
   }
+}
+
+const decisionReplay = process.env.DECISION_SCOPE_EVIDENCE_DIR;
+for (const sample of [
+  { id: 'D03', raw: '上传支持多选图片和 PDF，10 MB 限制按哪个对象计算由我决定。',
+    body: '上传支持多选图片和 PDF，按本次选择的合计大小限制为 10 MB，超限时给出友好提示。验证合计刚好达到和超过上限时的不同结果。',
+    choices: ['按单文件', '按本次合计'] },
+  { id: 'DC', raw: '给审批加通知，邮件和站内信都需要审计。这次启用哪个渠道由我决定。',
+    body: '本次审批通知仅启用站内信。创建时标为未读，并记录写入审计。验证通知和审计均对应选定的站内信渠道。',
+    choices: ['仅邮件', '仅站内信'] },
+]) {
+  test('Plan 已选答案的正文与复制 ' + sample.id, async ({ page }) => {
+    const frozen = decisionReplay ? JSON.parse(readFileSync(join(decisionReplay, 'results',
+      sample.id + '_natural_normal-plan_candidate.json'), 'utf8')) as {
+        status: string; body: string; questions: PlanQuestion[];
+        actualAnswers: NonNullable<OptimizationRequest['planConfirmation']>['answers'];
+      } : undefined;
+    const req = decisionReplay ? (JSON.parse(readFileSync(join(decisionReplay, 'cases.json'), 'utf8')) as typeof sample[])
+      .find(item => item.id === sample.id)!.raw : sample.raw;
+    if (frozen) expect(frozen.status).toBe('DELIVERED');
+    const options = sample.choices.map((label, i) => ({ id: 'option-' + i, label, description: label, answer: label,
+      recommended: false, recommendationReason: '' }));
+    const questions: PlanQuestion[] = frozen?.questions ?? [{ id: 'choice', question: '本轮使用哪项规则？', hint: '由用户决定',
+      type: 'SINGLE_CHOICE', options, examples: [], allowCustomAnswer: false }];
+    const expected = frozen?.actualAnswers[0] ?? {
+      questionId: questions[0]!.id, question: questions[0]!.question, answer: options[1]!.answer,
+    };
+    const choice = questions[0]!.options.find(option => option.answer === expected.answer);
+    expect(choice, '回放的答案必须来自真实可选项').toBeDefined();
+    const body = frozen?.body ?? sample.body;
+    const state = await setup(page, 'question', { optimizedPrompt: body }, questions);
+    await generate(page, true, req);
+    const dialog = page.getByRole('dialog', { name: '确认关键细节' });
+    await dialog.getByRole('button').filter({ has: page.getByText(choice!.label, { exact: true }) }).click();
+    await dialog.getByRole('button', { name: '生成最终提示词', exact: true }).click();
+    await expect.poll(() => state.requests[0]?.planConfirmation?.answers).toEqual([expected]);
+    await openWorkbenchPane(page, 'result');
+    await expect(page.getByTestId('compact-prompt')).toHaveText(body);
+    await page.bringToFront();
+    await page.locator('.copy-main-button').click();
+    await expect.poll(() => page.evaluate(async () => (await navigator.clipboard.readText()).replace(/\r\n/g, '\n')))
+      .toBe(body.replace(/\r\n/g, '\n'));
+    await page.goto('/history');
+    await page.getByRole('button', { name: '查看', exact: true }).filter({ visible: true }).click();
+    await expect(page.getByRole('dialog', { name: '历史记录详情' }).locator('pre').nth(1)).toHaveText(body);
+  });
 }
 
 test('按意见修改保留失败输入，成功后复制与历史使用新正文且不重开Plan', async ({ page }, testInfo) => {

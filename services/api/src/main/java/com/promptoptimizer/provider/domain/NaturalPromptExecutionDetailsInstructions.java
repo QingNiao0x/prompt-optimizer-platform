@@ -39,7 +39,11 @@ public final class NaturalPromptExecutionDetailsInstructions {
     /** 以已核验的范围引文辅助原始输入，避免将准备模型的概括作为新事实。 */
     public static final String DECISION_SCOPE_ENHANCE = replaceOnce(ORGANIZATION_ENHANCE,
             "影响本轮且必须由用户决定的业务规则保留为局部条件或待决项。",
-            "taskScope 仅索引原句，按原始委托、材料和实际答复解释其含义。\n" + PromptContentOrganization.DECISION_SCOPE);
+            "taskScope 仅索引原句，按原始委托、材料和实际答复解释其含义。\n" + PromptContentOrganization.DECISION_SCOPE)
+            .replace(PromptContentOrganization.ANSWERED_BRANCH_GUIDANCE, """
+                    有绑定题答时，把答案落实到所属对象的触发、执行、异常处理及验收。按选中的适用范围重新表述共同规则，连同已退出分支的附随条件一起移出实施要求。保留独立于本题并仍适用的要求。
+                    部分答案只更新其覆盖部分。题干、推荐和未选选项都不构成确认。正文和未决记录不得把已确认选择再次列为待定。
+                    """);
     /** 复用 Plan 响应协议，细化提问依据及零问题时的继续条件。 */
     public static final String ORGANIZATION_PLAN = replaceOnce(NaturalPromptMaterialHandoffInstructions.PLAN,
             "仅能说明不同答案会改变结果，不足以提问；须说明为什么该信息或决定不能由执行者在原任务内完成。",
