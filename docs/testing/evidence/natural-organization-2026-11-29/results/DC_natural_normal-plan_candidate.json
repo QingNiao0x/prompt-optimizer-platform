@@ -1,0 +1,43 @@
+{
+  "id" : "DC",
+  "form" : "natural",
+  "workflow" : "normal-plan",
+  "arm" : "candidate",
+  "questions" : [ {
+    "id" : "q1",
+    "question" : "审批通知需要启用哪些渠道？",
+    "hint" : "用户明确保留渠道决定权，渠道选择直接决定实现范围与审计写入点。",
+    "type" : "MULTIPLE_CHOICE",
+    "options" : [ {
+      "id" : "both",
+      "label" : "邮件和站内信都启用",
+      "description" : "按材料同时实现邮件失败重试与站内信未读标记，并分别记录审计",
+      "answer" : "邮件和站内信两种渠道都启用",
+      "recommended" : false,
+      "recommendationReason" : ""
+    }, {
+      "id" : "email",
+      "label" : "仅邮件",
+      "description" : "只实现邮件通知及失败重试，并记录发送审计",
+      "answer" : "仅启用邮件渠道",
+      "recommended" : false,
+      "recommendationReason" : ""
+    }, {
+      "id" : "inbox",
+      "label" : "仅站内信",
+      "description" : "只实现站内信创建时标记未读，并记录写入审计",
+      "answer" : "仅启用站内信渠道",
+      "recommended" : false,
+      "recommendationReason" : ""
+    } ],
+    "examples" : [ ],
+    "allowCustomAnswer" : true
+  } ],
+  "body" : "给审批加通知。渠道已确定为仅使用站内信，不再启用邮件渠道。站内信在创建时标记为未读；同时按已确定的要求记录审计：两种渠道都记录发送或写入审计，站内信对应写入审计。请按现有项目约定完成实现，并说明实际改动的位置和内容。",
+  "actualAnswers" : [ {
+    "questionId" : "q1",
+    "question" : "审批通知需要启用哪些渠道？",
+    "answer" : "仅使用站内信。"
+  } ],
+  "status" : "DELIVERED"
+}

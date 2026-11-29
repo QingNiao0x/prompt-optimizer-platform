@@ -1,0 +1,53 @@
+{
+  "number": 99,
+  "phase": "works",
+  "job": "DS_baseline",
+  "request": {
+    "max_tokens": 4000,
+    "messages": [
+      {
+        "role": "system",
+        "content": "根据用户需求和同样的材料完成实际作品。按原任务授权执行。材料不足处明确局部限制。"
+      },
+      {
+        "role": "user",
+        "content": "{\"prompt\":\"请写一则发给客户的订单服务调整通知，向客户说明本次调整对他们的影响：新订单暂停提交，已有订单仍可查询。通知中不要承诺恢复时间。\",\"material\":\"新订单暂停提交，已有订单仍可查询。恢复时间没有承诺。\",\"authorizedScope\":\"交付可直接发送给客户的简短通知，不新增恢复承诺。\"}"
+      }
+    ],
+    "model": "deepseek-v4-flash",
+    "temperature": 0.2,
+    "thinking": {
+      "type": "disabled"
+    }
+  },
+  "startedAt": "2026-11-28T18:06:35.553Z",
+  "status": 200,
+  "response": {
+    "id": "eabf42f7-c589-4fa0-a570-ed29af390861",
+    "object": "chat.completion",
+    "created": 1795889195,
+    "model": "deepseek-flash",
+    "choices": [
+      {
+        "index": 0,
+        "message": {
+          "role": "assistant",
+          "content": "尊敬的客户：\n\n感谢您一直以来对我们的支持与信任。现就订单服务调整相关事宜通知如下：\n\n一、新订单暂停提交\n即日起，我们将暂停接收新订单。在此期间，您可能无法通过现有渠道提交新的订单申请，敬请留意。\n\n二、已有订单仍可查询\n已提交订单的查询服务不受影响，您仍可通过原渠道查看订单状态及相关信息。\n\n本次调整可能对您的采购安排带来不便，我们深表歉意，并将尽力做好已有订单的服务保障。如有疑问，欢迎随时联系您的客户经理或客服人员。\n\n感谢您的理解与配合。\n\n此致\n敬礼\n\n[公司名称]\n[日期]"
+        },
+        "logprobs": null,
+        "finish_reason": "stop"
+      }
+    ],
+    "usage": {
+      "prompt_tokens": 105,
+      "completion_tokens": 136,
+      "total_tokens": 241,
+      "prompt_tokens_details": {
+        "cached_tokens": 0
+      },
+      "prompt_cache_hit_tokens": 0,
+      "prompt_cache_miss_tokens": 105
+    },
+    "system_fingerprint": "bc19ba97cbe016479903222bb1578db6"
+  }
+}

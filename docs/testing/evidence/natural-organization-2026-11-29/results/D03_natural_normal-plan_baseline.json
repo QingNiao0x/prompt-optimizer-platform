@@ -1,0 +1,30 @@
+{
+  "id" : "D03",
+  "form" : "natural",
+  "workflow" : "normal-plan",
+  "arm" : "baseline",
+  "questions" : [ {
+    "id" : "sizeLimitScope",
+    "question" : "10 MB 限制按哪个对象计算？",
+    "hint" : "该选择决定校验逻辑是逐个文件判断还是对本次选择合计判断，并直接影响不符合时的提示内容与触发时机。",
+    "type" : "SINGLE_CHOICE",
+    "options" : [ {
+      "id" : "perFile",
+      "label" : "按单个文件计算",
+      "description" : "每个图片或 PDF 文件各自不得超过 10 MB，任一文件超限即提示。",
+      "answer" : "限制按单个文件大小计算：每个图片或 PDF 文件各自不得超过 10 MB，任一文件超限即给出友好提示。",
+      "recommended" : false,
+      "recommendationReason" : ""
+    }, {
+      "id" : "totalSelection",
+      "label" : "按本次选择合计计算",
+      "description" : "本次选择的所有图片或 PDF 文件合计不得超过 10 MB，合计超限即提示。",
+      "answer" : "限制按本次选择的合计大小计算：本次选择的所有图片或 PDF 文件合计不得超过 10 MB，合计超限即给出友好提示。",
+      "recommended" : false,
+      "recommendationReason" : ""
+    } ],
+    "examples" : [ ],
+    "allowCustomAnswer" : true
+  } ],
+  "status" : "QUESTIONS_REQUIRE_REVIEW"
+}

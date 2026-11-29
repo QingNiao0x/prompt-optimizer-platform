@@ -1,0 +1,13 @@
+{
+  "id" : "DC",
+  "form" : "natural",
+  "workflow" : "equal-plan",
+  "arm" : "baseline",
+  "body" : "给审批流程加通知功能。本轮通知渠道已确定为仅使用站内信，不接入邮件渠道；邮件失败重试的规则本轮不实现。站内信创建时标记为未读，并记录写入审计。请按现有审批模块和通知相关代码完成实现，交付可运行的通知功能及相应改动说明。",
+  "actualAnswers" : [ {
+    "questionId" : "fixed-choice",
+    "question" : "本轮使用哪种通知渠道？",
+    "answer" : "仅使用站内信。"
+  } ],
+  "status" : "DELIVERED"
+}

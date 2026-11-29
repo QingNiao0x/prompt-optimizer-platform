@@ -1,0 +1,30 @@
+{
+  "id" : "D03",
+  "form" : "natural",
+  "workflow" : "normal-plan",
+  "arm" : "candidate",
+  "questions" : [ {
+    "id" : "sizeLimitBasis",
+    "question" : "10 MB 上限按哪种对象计算？",
+    "hint" : "该选择决定校验逻辑与超限提示的触发条件，是用户明确保留的决定。",
+    "type" : "SINGLE_CHOICE",
+    "options" : [ {
+      "id" : "perFile",
+      "label" : "按单个文件计算",
+      "description" : "每个图片或 PDF 文件各自不得超过 10 MB，多选时逐个校验。",
+      "answer" : "10 MB 上限按单个文件大小计算，每个文件独立校验。",
+      "recommended" : false,
+      "recommendationReason" : ""
+    }, {
+      "id" : "totalSelection",
+      "label" : "按本次选择合计计算",
+      "description" : "一次选择的所有图片或 PDF 文件总大小不得超过 10 MB。",
+      "answer" : "10 MB 上限按本次选择的文件合计大小计算。",
+      "recommended" : false,
+      "recommendationReason" : ""
+    } ],
+    "examples" : [ ],
+    "allowCustomAnswer" : true
+  } ],
+  "status" : "QUESTIONS_REQUIRE_REVIEW"
+}

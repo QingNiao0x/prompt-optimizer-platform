@@ -1,3 +1,5 @@
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { expect, test, type Page } from '@playwright/test';
 import type { OptimizationRequest, OptimizationResult } from '../src/types/api';
 import { mockAuthentication } from './authFixture';
@@ -137,6 +139,35 @@ for (const sample of handoffCases) {
     await expect(detail.nth(0)).toHaveText(sample.raw);
     await expect(detail.nth(1)).toHaveText(sample.body);
   });
+}
+
+// 显式传入本轮冻结证据时回放真实候选正文。接口仍留在本地，浏览器不会再次调用模型。
+const liveReplay = process.env.ORGANIZATION_EVIDENCE_DIR;
+if (liveReplay) {
+  const inputs = JSON.parse(readFileSync(join(liveReplay, 'cases.json'), 'utf8')) as { id: string; raw: string }[];
+  for (const id of ['D19', 'D26', 'D25', 'D03', 'DS', 'DR', 'DW']) {
+    test('真实候选正文的离线复制 ' + id, async ({ page }) => {
+      const input = inputs.find(item => item.id === id)!;
+      const file = join(liveReplay, 'results', id + '_natural_direct_candidate.json');
+      const result: { status: string; body?: string } = JSON.parse(readFileSync(file, 'utf8'));
+      expect(result.status, '真实模型交付状态').toBe('DELIVERED');
+      expect(result.body).toBeTruthy();
+      const state = await setup(page, 'off', { optimizedPrompt: result.body! });
+      await generate(page, false, input.raw);
+      await openWorkbenchPane(page, 'result');
+      await expect(page.getByTestId('compact-prompt')).toHaveText(result.body!);
+      expect(state.requests[0]!.rawPrompt).toBe(input.raw);
+      await page.bringToFront();
+      await page.locator('.copy-main-button').click();
+      await expect.poll(() => page.evaluate(async () => (await navigator.clipboard.readText()).replace(/\r\n/g, '\n')))
+        .toBe(result.body!.replace(/\r\n/g, '\n'));
+      await page.goto('/history');
+      await page.getByRole('button', { name: '查看', exact: true }).filter({ visible: true }).click();
+      const detail = page.getByRole('dialog', { name: '历史记录详情' }).locator('pre');
+      await expect(detail.nth(0)).toHaveText(input.raw);
+      await expect(detail.nth(1)).toHaveText(result.body!);
+    });
+  }
 }
 
 test('按意见修改保留失败输入，成功后复制与历史使用新正文且不重开Plan', async ({ page }, testInfo) => {

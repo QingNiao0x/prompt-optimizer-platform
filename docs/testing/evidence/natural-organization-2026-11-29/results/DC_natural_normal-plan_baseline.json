@@ -1,0 +1,43 @@
+{
+  "id" : "DC",
+  "form" : "natural",
+  "workflow" : "normal-plan",
+  "arm" : "baseline",
+  "questions" : [ {
+    "id" : "q1",
+    "question" : "审批通知的渠道最终确定为哪一种？",
+    "hint" : "原文明确渠道需由用户确定，不同选择直接决定实现范围与审计覆盖的渠道。",
+    "type" : "SINGLE_CHOICE",
+    "options" : [ {
+      "id" : "both",
+      "label" : "邮件和站内信都实现",
+      "description" : "两种渠道均按材料规则实现并各自记录审计",
+      "answer" : "邮件和站内信都实现，邮件失败重试、站内信创建时标记未读，两种渠道都记录发送或写入审计",
+      "recommended" : false,
+      "recommendationReason" : ""
+    }, {
+      "id" : "emailOnly",
+      "label" : "仅邮件",
+      "description" : "只实现邮件通知及重试与审计",
+      "answer" : "仅实现邮件通知，失败时重试并记录发送审计，站内信不实现",
+      "recommended" : false,
+      "recommendationReason" : ""
+    }, {
+      "id" : "inboxOnly",
+      "label" : "仅站内信",
+      "description" : "只实现站内信通知及未读标记与审计",
+      "answer" : "仅实现站内信通知，创建时标记未读并记录写入审计，邮件不实现",
+      "recommended" : false,
+      "recommendationReason" : ""
+    } ],
+    "examples" : [ ],
+    "allowCustomAnswer" : true
+  } ],
+  "body" : "给审批功能加通知。渠道已确定为仅使用站内信，不再接入邮件渠道。站内信创建时标记为未读，并记录写入审计；审计要求仍按原定规则覆盖两种渠道的发送或写入记录，邮件渠道的审计规则保留，但本次不实现邮件通知。完成后说明站内信通知的接入位置、未读标记和审计记录的实现方式，以及邮件渠道未接入的情况。",
+  "actualAnswers" : [ {
+    "questionId" : "q1",
+    "question" : "审批通知的渠道最终确定为哪一种？",
+    "answer" : "仅使用站内信。"
+  } ],
+  "status" : "DELIVERED"
+}
