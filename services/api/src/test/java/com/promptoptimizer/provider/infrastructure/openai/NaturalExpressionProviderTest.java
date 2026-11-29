@@ -148,6 +148,20 @@ class NaturalExpressionProviderTest {
     }
 
     @Test
+    void observableOutcomesUseSameProtocolAcrossTasksAndRespectShortReplies() throws Exception {
+        var version = NaturalPromptExecutionDetailsInstructions.DECISION_SCOPE_VERSION;
+        String instruction = NaturalPromptInstructions.enhancementInstruction(version);
+        assertThat(instruction).contains("哪个对象在什么条件或选择后，应观察到什么结果", "充分的单一步骤保留其原定格式和范围");
+        var replies = Map.of(
+                "给同事写通勤改线通知，大家以为要重新提交登记。", "给同事写通勤改线通知，说明无需重复提交已有登记。",
+                "把这句通知改正式一些，只给一句正文。", "将通知改为一句正式正文。");
+        for (var reply : replies.entrySet()) {
+            assertDirectContext(input(reply.getKey()).withStrategyVersion(version), reply.getValue(),
+                    payload -> assertThat(payload.path("actualAnswers")).isEmpty());
+        }
+    }
+
+    @Test
     void currentTaskDirectCallKeepsTheRequestAndSendsOnlyApplicableContext() throws Exception {
         String raw = "我需要做一个常备流调队功能模块, 代码放在E:\\CompanyProject\\中科软\\二期项目\\智能流调\\btew-iefs-vue3\\src\\views\\ieis\\epidemiological-investigation-team\\epidemic-investigation目录中, 请先评估是否可以使用同一张数据库表，先给出结论，先不要修改代码。";
         String body = "本轮只评估能否共用数据库表，先查证再给出结论，不修改代码。";

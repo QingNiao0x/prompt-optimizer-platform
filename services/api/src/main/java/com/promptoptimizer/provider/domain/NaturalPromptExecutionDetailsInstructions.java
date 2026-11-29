@@ -37,13 +37,22 @@ public final class NaturalPromptExecutionDetailsInstructions {
                     用已有 additions 记录补充内容、解决的具体缺口和对执行的帮助，补充也须写进可复制正文。找不到实际影响时保留有效原句。
                     """ + PromptContentOrganization.ANSWERED_BRANCH_GUIDANCE);
     /** 以已核验的范围引文辅助原始输入，避免将准备模型的概括作为新事实。 */
-    public static final String DECISION_SCOPE_ENHANCE = replaceOnce(ORGANIZATION_ENHANCE,
-            "影响本轮且必须由用户决定的业务规则保留为局部条件或待决项。",
-            "taskScope 仅索引原句，按原始委托、材料和实际答复解释其含义。\n" + PromptContentOrganization.DECISION_SCOPE)
-            .replace(PromptContentOrganization.ANSWERED_BRANCH_GUIDANCE, """
+    public static final String DECISION_SCOPE_ENHANCE = decisionScopeEnhancement();
+
+    /** 新候选按原任务推导少量可观察结果，保留旧版组织指导用于对照。 */
+    private static String decisionScopeEnhancement() {
+        String instruction = replaceOnce(ORGANIZATION_ENHANCE,
+                "影响本轮且必须由用户决定的业务规则保留为局部条件或待决项。",
+                "taskScope 仅索引原句，按原始委托、材料和实际答复解释其含义。\n" + PromptContentOrganization.DECISION_SCOPE);
+        instruction = replaceOnce(instruction, "用户描述现象时，沿受影响的对象、动作前后及预期结果寻找容易遗漏的情形。",
+                """
+                用户描述不希望发生的后果时，把必要检查写成“哪个对象在什么条件或选择后，应观察到什么结果”，只补能防止该后果的相关分支。把读者需要采取或无需重复的行动写明，也可以直接解决材料已能回答的担忧。
+                对结果有依据时写明预期，惯例或方案注明沿用或建议。不要只写“验证结果是否正常”，也不要借此扩展到原请求未涉及的其他入口、实现方式或交付物。充分的单一步骤保留其原定格式和范围。""");
+        return replaceOnce(instruction, PromptContentOrganization.ANSWERED_BRANCH_GUIDANCE, """
                     有绑定题答时，把答案落实到所属对象的触发、执行、异常处理及验收。按选中的适用范围重新表述共同规则，连同已退出分支的附随条件一起移出实施要求。保留独立于本题并仍适用的要求。
                     部分答案只更新其覆盖部分。题干、推荐和未选选项都不构成确认。正文和未决记录不得把已确认选择再次列为待定。
                     """);
+    }
     /** 复用 Plan 响应协议，细化提问依据及零问题时的继续条件。 */
     public static final String ORGANIZATION_PLAN = replaceOnce(NaturalPromptMaterialHandoffInstructions.PLAN,
             "仅能说明不同答案会改变结果，不足以提问；须说明为什么该信息或决定不能由执行者在原任务内完成。",
