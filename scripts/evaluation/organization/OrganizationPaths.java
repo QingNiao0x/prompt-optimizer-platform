@@ -64,8 +64,13 @@ public class OrganizationPaths {
             replayAnswers(Path.of(args[1]));
             return;
         }
-        boolean decisionTrial = args.length == 5 && args[4].equals("v5");
+        boolean decisionTrial = args.length == 5 && Set.of("v5", "v6").contains(args[4]);
         if (!(args.length == 4 || decisionTrial)) throw new IllegalArgumentException("评测参数无效");
+        String candidateVersion = switch (args.length == 5 ? args[4] : "v4") {
+            case "v6" -> NaturalPromptExecutionDetailsInstructions.SELECTIVE_COMPLETION_VERSION;
+            case "v5" -> NaturalPromptExecutionDetailsInstructions.DECISION_SCOPE_VERSION;
+            default -> NaturalPromptExecutionDetailsInstructions.ORGANIZATION_VERSION;
+        };
         var paths = new OrganizationPaths(Path.of(args[0]), Integer.parseInt(args[1]), decisionTrial);
         var samples = JSON.readTree(Path.of(args[2]).toFile());
         Path root = Path.of(args[3]);
@@ -78,13 +83,13 @@ public class OrganizationPaths {
             var arms = decisionTrial && (id.hashCode() & 1) == 1 ? List.of(true, false) : List.of(false, true);
             for (String form : forms) {
                 if (workflows.contains("direct")) {
-                    for (boolean candidate : arms) paths.run(sample, id, form, "direct", candidate, root);
+                    for (boolean candidate : arms) paths.run(sample, id, form, "direct", candidate, root, candidateVersion);
                 }
             }
             if (forms.contains("natural") && !sample.path("planType").asText().isBlank()) {
                 for (boolean candidate : arms) {
-                    if (workflows.contains("normal-plan")) paths.run(sample, id, "natural", "normal-plan", candidate, root);
-                    if (workflows.contains("equal-plan") && sample.has("answer")) paths.run(sample, id, "natural", "equal-plan", candidate, root);
+                    if (workflows.contains("normal-plan")) paths.run(sample, id, "natural", "normal-plan", candidate, root, candidateVersion);
+                    if (workflows.contains("equal-plan") && sample.has("answer")) paths.run(sample, id, "natural", "equal-plan", candidate, root, candidateVersion);
                 }
             }
         }
@@ -104,10 +109,11 @@ public class OrganizationPaths {
     }
 
     /** 空问题和正常提问均走真实 Plan 登记，等信息臂登记同题同答。 */
-    private void run(JsonNode sample, String id, String form, String path, boolean candidate, Path root) throws Exception {
+    private void run(JsonNode sample, String id, String form, String path, boolean candidate, Path root,
+            String candidateVersion) throws Exception {
         String raw = sample.path("raw").asText(), material = sample.path("material").asText();
-        String candidateVersion = decisionTrial ? NaturalPromptExecutionDetailsInstructions.DECISION_SCOPE_VERSION
-                : NaturalPromptExecutionDetailsInstructions.ORGANIZATION_VERSION;
+        if (candidateVersion.equals(NaturalPromptExecutionDetailsInstructions.SELECTIVE_COMPLETION_VERSION)
+                && !form.equals("natural")) throw new IllegalArgumentException("v6 只对照自然增强");
         String version = candidate ? candidateVersion : NaturalPromptExecutionDetailsInstructions.DELIVERY_BOUNDARY_VERSION;
         ObjectNode output = JSON.createObjectNode().put("id", id).put("form", form).put("workflow", path)
                 .put("arm", candidate ? "candidate" : "baseline");

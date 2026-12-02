@@ -1,0 +1,11 @@
+{
+  "id" : "R28P",
+  "form" : "natural",
+  "workflow" : "direct",
+  "arm" : "candidate",
+  "guidance" : "execution-details-v6",
+  "body" : "库存候选接口 /api/inventory/candidates 查询慢，请先定位原因，再只在后端优化。定位时可分别观察分页 COUNT、候选主查询、当页匹配的计划和耗时；案例没有提供测量结果，需自行核查。优化要求：分页先按同步状态筛选，匹配只传当页主键，并保持接口返回数据不变。完成后反馈定位结论与后端优化结果。",
+  "actualAnswers" : null,
+  "chainVersion" : "execution-details-v6",
+  "status" : "DELIVERED"
+}

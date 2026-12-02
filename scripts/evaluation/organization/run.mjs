@@ -27,13 +27,14 @@ const frozenHash = file => study
   : hash(file);
 // 新实验单独冻结题集、判据与产品提交。旧批次通过其归档提交重现。
 if (study) {
-  assert.equal(study.candidate, 'v5');
+  assert(['v5', 'v6'].includes(study.candidate));
   sources.push('study.json');
 }
+const maximum = study?.candidate === 'v6' ? 78 : 200;
 if (mode === 'freeze') {
   const head = execFileSync('git', ['rev-parse', 'HEAD'], { encoding: 'utf8' }).trim();
   save(manifestFile, {
-    codeCommit: head, model, temperature: 0.2, thinking: 'disabled', maximum: 200,
+    codeCommit: head, model, temperature: 0.2, thinking: 'disabled', maximum,
     phaseLimits: study?.phaseLimits ?? { development: 104, holdout: 70, works: 26 },
     ...(study && { candidate: study.candidate }),
     files: Object.fromEntries(sources.map(file => [file, frozenHash(file.endsWith('.json') ? join(batch, file) : file)])),
@@ -48,9 +49,9 @@ if (study) {
   assert.equal(git('diff', '--name-only', protocol.codeCommit, '--', 'services/api/src/main'), '');
   assert.equal(git('ls-files', '--others', '--exclude-standard', '--', 'services/api/src/main'), '');
 }
-assert.equal(protocol.maximum, 200);
+assert.equal(protocol.maximum, maximum);
 assert.equal(protocol.model, model);
-assert.equal(protocol.phaseLimits.development + protocol.phaseLimits.holdout + protocol.phaseLimits.works, 200);
+assert.equal(protocol.phaseLimits.development + protocol.phaseLimits.holdout + protocol.phaseLimits.works, maximum);
 for (const [file, expected] of Object.entries(protocol.files)) {
   assert.equal(frozenHash(file.endsWith('.json') ? join(batch, file) : file), expected, file);
 }
