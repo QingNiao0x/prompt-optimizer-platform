@@ -98,6 +98,23 @@ class NaturalExpressionProviderTest {
     }
 
     @Test
+    void selectiveCompletionChangesOneBodyParagraphAndSendsTheOriginalRequest() throws Exception {
+        String version = NaturalPromptExecutionDetailsInstructions.SELECTIVE_COMPLETION_VERSION;
+        String baseline = NaturalPromptInstructions.enhancementInstruction(NaturalPromptExecutionDetailsInstructions.DELIVERY_BOUNDARY_VERSION);
+        String candidate = NaturalPromptInstructions.enhancementInstruction(version);
+        String before = "只补充会改变本次执行或结论的内容";
+        String after = "先说清用户这次要做什么";
+        String next = "需求已经充分时少改或保留原句";
+        assertThat(candidate).contains(after, "只补能防止具体错做或漏做", "需求已足够时，整理表达即可").doesNotContain(before);
+        assertThat(candidate.substring(0, candidate.indexOf(after))).isEqualTo(baseline.substring(0, baseline.indexOf(before)));
+        assertThat(candidate.substring(candidate.indexOf(next))).isEqualTo(baseline.substring(baseline.indexOf(next)));
+        assertThat(NaturalPromptInstructions.planningInstruction(version)).isEqualTo(NaturalPromptMaterialHandoffInstructions.PLAN);
+        assertThat(NaturalPromptExecutionDetailsInstructions.checksPromptDelivery(version)).isTrue();
+        var input = input("在明细表加入列设置，切换分组时切换显示列。").withStrategyVersion(version);
+        assertDirectContext(input, input.rawPrompt(), payload -> assertThat(payload.at("/context/fileSnippets")).isEmpty());
+    }
+
+    @Test
     void decisionScopePassesOriginalEvidenceWithoutInferredUploadRule() throws Exception {
         var input = input("上传支持一次选多张图片或 PDF，最大 10 MB，不符合时给用户友好提示。限制按哪个对象计算由我决定。")
                 .withStrategyVersion(NaturalPromptExecutionDetailsInstructions.DECISION_SCOPE_VERSION);

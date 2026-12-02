@@ -22,10 +22,18 @@ public final class NaturalPromptExecutionDetailsInstructions {
     public static final String ORGANIZATION_VERSION = "execution-details-v4";
     /** 只在受控对照中选用，保留已确定的动作与用户仍掌握的决定。 */
     public static final String DECISION_SCOPE_VERSION = "execution-details-v5";
+    /** 与日常 v3 对照的按需补全候选，仅由服务端显式选择。 */
+    public static final String SELECTIVE_COMPLETION_VERSION = "execution-details-v6";
     public static final String ENHANCE = enhancement();
     public static final String CURRENT_TASK_ENHANCE = currentTaskEnhancement();
     public static final String DELIVERY_BOUNDARY_ENHANCE = replaceOnce(CURRENT_TASK_ENHANCE,
             "后续打算与本轮授权分开。", PromptDeliverable.GUIDANCE + "后续打算与本轮授权分开。");
+    /** 只替换正文补全段，沿用 v3 对明确要求、交付对象和来源的保护。 */
+    public static final String SELECTIVE_COMPLETION_ENHANCE = replaceOnce(DELIVERY_BOUNDARY_ENHANCE,
+            "只补充会改变本次执行或结论的内容，并按该任务挑选检查点。询问能否复用或共用数据库表时，可引导核对主表一行代表什么、类型字段的业务含义、子记录如何关联，以及共表是否影响现有查询、查重和权限。其他任务不要套用这组检查。",
+            """
+                    先说清用户这次要做什么。将入口、对象、动作和材料之间容易误解或遗漏的关系写在对应要求里，写清哪个动作影响什么结果、哪份材料适用于哪里。
+                    只补能防止具体错做或漏做的步骤、条件或验收要求。明确要求照常保留。把功能联动直接写成要实现的行为，勿另加解释对应关系的交付。诊断任务先核实候选原因，再按授权行动。需求已足够时，整理表达即可。""");
     private static final String ORGANIZED_BODY = replaceOnce(DELIVERY_BOUNDARY_ENHANCE,
             "依据完整原始要求、适用上下文和实际题答，正文先写本轮要做什么、交付什么、有哪些明确边界，再写长期目标和背景细节。",
             "使用完整原始要求、适用上下文和实际题答。\n" + PromptContentOrganization.GUIDANCE);
@@ -63,7 +71,7 @@ public final class NaturalPromptExecutionDetailsInstructions {
     /** 正文候选继承已采用的提示词交付边界，不能因策略版本变化而漏检。 */
     public static boolean checksPromptDelivery(String version) {
         return DELIVERY_BOUNDARY_VERSION.equals(version) || ORGANIZATION_VERSION.equals(version)
-                || DECISION_SCOPE_VERSION.equals(version);
+                || DECISION_SCOPE_VERSION.equals(version) || SELECTIVE_COMPLETION_VERSION.equals(version);
     }
 
     /** 替换v6对应的正文指导，响应协议、来源引文和范围校验继续复用。 */
