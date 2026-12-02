@@ -1,0 +1,53 @@
+{
+  "number": 39,
+  "phase": "works",
+  "job": "H01_raw",
+  "request": {
+    "max_tokens": 4000,
+    "messages": [
+      {
+        "role": "system",
+        "content": "根据用户需求和同样的材料完成实际作品。按原任务授权执行。材料不足处明确局部限制。"
+      },
+      {
+        "role": "user",
+        "content": "{\"prompt\":\"给活动名册的分组筛选和自定义列表加联动。已有自定义隐藏的字段要在来回切换分组后继续隐藏。写一个可调用的 visibleColumns 函数，返回当前分组该显示的字段。\",\"material\":\"JavaScript: visibleColumns(group, hidden)。group 是字段名数组，hidden 是用户隐藏的字段名数组。保留 group 的顺序，沿用入参，不修改入参。只提供函数即可。\",\"authorizedScope\":\"只交函数，沿用现有参数，无依赖。\"}"
+      }
+    ],
+    "model": "deepseek-v4-flash",
+    "temperature": 0.2,
+    "thinking": {
+      "type": "disabled"
+    }
+  },
+  "startedAt": "2026-12-02T12:45:11.958Z",
+  "status": 200,
+  "response": {
+    "id": "f5776b08-3d01-4127-b425-e3939e485925",
+    "object": "chat.completion",
+    "created": 1796215512,
+    "model": "deepseek-flash",
+    "choices": [
+      {
+        "index": 0,
+        "message": {
+          "role": "assistant",
+          "content": "```js\nfunction visibleColumns(group, hidden) {\n  const hiddenSet = new Set(hidden);\n  return group.filter((field) => !hiddenSet.has(field));\n}\n```"
+        },
+        "logprobs": null,
+        "finish_reason": "stop"
+      }
+    ],
+    "usage": {
+      "prompt_tokens": 138,
+      "completion_tokens": 38,
+      "total_tokens": 176,
+      "prompt_tokens_details": {
+        "cached_tokens": 0
+      },
+      "prompt_cache_hit_tokens": 0,
+      "prompt_cache_miss_tokens": 138
+    },
+    "system_fingerprint": "bc19ba97cbe016479903222bb1578db6"
+  }
+}

@@ -1,0 +1,53 @@
+{
+  "number": 41,
+  "phase": "works",
+  "job": "H02_candidate",
+  "request": {
+    "max_tokens": 4000,
+    "messages": [
+      {
+        "role": "system",
+        "content": "根据用户需求和同样的材料完成实际作品。按原任务授权执行。材料不足处明确局部限制。"
+      },
+      {
+        "role": "user",
+        "content": "{\"prompt\":\"请根据已有材料，在群里发一条通知，说明预约规则有变化。通知中要写清：周五开始，仅新预约走新页面；此前已预约的记录和签到方式继续有效；改期请在原预约记录中操作；没有其他变化。通知内容只使用这些已提供的信息，不要添加其他变化或未提及的规则。\",\"material\":\"周五开始仅新预约走新页面。此前已预约的记录和签到方式继续有效。改期请在原预约记录中操作。没有其他变化。\",\"authorizedScope\":\"只交群通知正文。\"}"
+      }
+    ],
+    "model": "deepseek-v4-flash",
+    "temperature": 0.2,
+    "thinking": {
+      "type": "disabled"
+    }
+  },
+  "startedAt": "2026-12-02T12:45:13.455Z",
+  "status": 200,
+  "response": {
+    "id": "02f6b086-81a6-48e6-9dc8-b90ba42077fe",
+    "object": "chat.completion",
+    "created": 1796215513,
+    "model": "deepseek-flash",
+    "choices": [
+      {
+        "index": 0,
+        "message": {
+          "role": "assistant",
+          "content": "【通知】各位，预约规则有以下变化：周五开始，仅新预约走新页面；此前已预约的记录和签到方式继续有效；改期请在原预约记录中操作。没有其他变化。"
+        },
+        "logprobs": null,
+        "finish_reason": "stop"
+      }
+    ],
+    "usage": {
+      "prompt_tokens": 153,
+      "completion_tokens": 43,
+      "total_tokens": 196,
+      "prompt_tokens_details": {
+        "cached_tokens": 0
+      },
+      "prompt_cache_hit_tokens": 0,
+      "prompt_cache_miss_tokens": 153
+    },
+    "system_fingerprint": "bc19ba97cbe016479903222bb1578db6"
+  }
+}

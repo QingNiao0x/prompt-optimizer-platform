@@ -1,0 +1,53 @@
+{
+  "number": 42,
+  "phase": "works",
+  "job": "H02_raw",
+  "request": {
+    "max_tokens": 4000,
+    "messages": [
+      {
+        "role": "system",
+        "content": "根据用户需求和同样的材料完成实际作品。按原任务授权执行。材料不足处明确局部限制。"
+      },
+      {
+        "role": "user",
+        "content": "{\"prompt\":\"群里发条通知说明预约规则有变化，用已有材料。\",\"material\":\"周五开始仅新预约走新页面。此前已预约的记录和签到方式继续有效。改期请在原预约记录中操作。没有其他变化。\",\"authorizedScope\":\"只交群通知正文。\"}"
+      }
+    ],
+    "model": "deepseek-v4-flash",
+    "temperature": 0.2,
+    "thinking": {
+      "type": "disabled"
+    }
+  },
+  "startedAt": "2026-12-02T12:45:14.251Z",
+  "status": 200,
+  "response": {
+    "id": "797fde15-d1ba-452f-b05c-72160292c636",
+    "object": "chat.completion",
+    "created": 1796215514,
+    "model": "deepseek-flash",
+    "choices": [
+      {
+        "index": 0,
+        "message": {
+          "role": "assistant",
+          "content": "【预约规则调整通知】\n\n各位注意：预约规则有一处调整，具体如下：\n\n1. 自本周五起，仅新预约需通过新页面办理。\n2. 此前已完成的预约记录及签到方式继续有效，不受影响。\n3. 如需改期，请在原预约记录中操作。\n\n除上述内容外，没有其他变化。请知悉。"
+        },
+        "logprobs": null,
+        "finish_reason": "stop"
+      }
+    ],
+    "usage": {
+      "prompt_tokens": 92,
+      "completion_tokens": 79,
+      "total_tokens": 171,
+      "prompt_tokens_details": {
+        "cached_tokens": 0
+      },
+      "prompt_cache_hit_tokens": 0,
+      "prompt_cache_miss_tokens": 92
+    },
+    "system_fingerprint": "bc19ba97cbe016479903222bb1578db6"
+  }
+}

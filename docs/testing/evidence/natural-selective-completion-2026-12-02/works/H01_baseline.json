@@ -1,0 +1,4 @@
+{
+  "status": 200,
+  "body": "```javascript\nfunction visibleColumns(group, hidden) {\n  const hiddenSet = new Set(hidden);\n  return group.filter((field) => !hiddenSet.has(field));\n}\n```"
+}
