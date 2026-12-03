@@ -37,7 +37,14 @@ public final class NaturalPromptExecutionDetailsInstructions {
                     先说清用户这次要做什么。将入口、对象、动作和材料之间容易误解或遗漏的关系写在对应要求里，写清哪个动作影响什么结果、哪份材料适用于哪里。
                     只补能防止具体错做或漏做的步骤、条件或验收要求。明确要求照常保留。把功能联动直接写成要实现的行为，勿另加解释对应关系的交付。诊断任务先核实候选原因，再按授权行动。需求已足够时，整理表达即可。""");
     /** 用原始委托约束每个对象和条件，准备阶段的转述仅帮助定位出处。 */
-    public static final String GROUNDED_STEPS_ENHANCE = replaceOnce(DELIVERY_BOUNDARY_ENHANCE, """
+    public static final String GROUNDED_STEPS_ENHANCE = groundedStepsEnhancement();
+    private static final String ORGANIZED_BODY = replaceOnce(DELIVERY_BOUNDARY_ENHANCE,
+            "依据完整原始要求、适用上下文和实际题答，正文先写本轮要做什么、交付什么、有哪些明确边界，再写长期目标和背景细节。",
+            "使用完整原始要求、适用上下文和实际题答。\n" + PromptContentOrganization.GUIDANCE);
+
+    /** 在日常正文指导上替换范围和补全依据，沿用原阶段协议及按结果影响提问的 Plan。 */
+    private static String groundedStepsEnhancement() {
+        String instruction = replaceOnce(DELIVERY_BOUNDARY_ENHANCE, """
                 后续打算与本轮授权分开。例如后续要新增模块，而这轮只评估、给结论、不改代码，当前交付就是评估结论及其依据，不把后续实施写成本轮授权。
                 本轮已经授权的修改、补测试或直接实施保持为实施，不改成只读评估。
                 """, """
@@ -45,9 +52,19 @@ public final class NaturalPromptExecutionDetailsInstructions {
                 逐个对象保留其适用材料、条件和例外。材料只适用于指定区域或步骤时，其他部分继续按原要求；资料中的额外工作和未来计划不构成当前委托。
                 只评估就交付判断和依据，只阅读后等待就停在等待。已委托修改或补测试时，保留实际实施及对应测试任务。
                 """);
-    private static final String ORGANIZED_BODY = replaceOnce(DELIVERY_BOUNDARY_ENHANCE,
-            "依据完整原始要求、适用上下文和实际题答，正文先写本轮要做什么、交付什么、有哪些明确边界，再写长期目标和背景细节。",
-            "使用完整原始要求、适用上下文和实际题答。\n" + PromptContentOrganization.GUIDANCE);
+        instruction = replaceOnce(instruction, "分别保留要做的事、怎样算完成及如何反馈。",
+                "说清本轮要做的事，并保留用户指定的输出和反馈。");
+        instruction = replaceOnce(instruction, """
+                只补充会改变本次执行或结论的内容，并按该任务挑选检查点。询问能否复用或共用数据库表时，可引导核对主表一行代表什么、类型字段的业务含义、子记录如何关联，以及共表是否影响现有查询、查重和权限。其他任务不要套用这组检查。
+                需求已经充分时少改或保留原句，不为了凑步骤追加与本次结论无关的检查。没有要求用户先回答时，执行者能自行查看的内容写成核查动作。结论取决于尚未确认的业务规则时，说明不同取值会怎样影响结论，不替用户选定。
+                """, """
+                对照明确要求和适用材料，考虑按字面完成后哪里仍可能不好用。能指出服务的原要求及具体收益时，把有助于避免误做、误读或返工的细节写到对应动作旁，即使它并非交付的前提。
+                写清对象、触发条件与可观察结果；步骤仅在确有依赖时规定先后。验收随对应任务表达，简单任务一句话即可。充分需求可以少改；缺少汇报方式不构成缺口。
+                执行者能查明的写为局部核查，受托设计以合理做法表达。只有同一对象、阶段及条件下互斥才算冲突。影响行为且由用户决定的歧义标在对应动作旁，其余已确定内容继续整理。
+                """);
+        return replaceOnce(instruction, "普通完成说明从简，实际行动须落实到原定结果。",
+                "完成说明有用户依据时保留，实际行动须落实到原定结果。");
+    }
     public static final String ORGANIZATION_ENHANCE = replaceOnce(ORGANIZED_BODY,
             "只补充会改变本次执行或结论的内容，并按该任务挑选检查点。询问能否复用或共用数据库表时，可引导核对主表一行代表什么、类型字段的业务含义、子记录如何关联，以及共表是否影响现有查询、查重和权限。其他任务不要套用这组检查。",
             """

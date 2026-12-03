@@ -104,6 +104,33 @@ class NaturalExpressionProviderTest {
     }
 
     @Test
+    void groundedStepsKeepsUsefulDetailsInTheBodyWithoutRequiringAReport() throws Exception {
+        var input = input("工作台的待审核提醒切到新工单列表。")
+                .withStrategyVersion(NaturalPromptExecutionDetailsInstructions.GROUNDED_STEPS_VERSION);
+        String addition = "点击待审核提醒后，新列表展示相应的待审核工单。";
+        String body = input.rawPrompt() + addition;
+        String instruction = NaturalPromptInstructions.enhancementInstruction(input.strategyVersion());
+        assertThat(instruction).contains("即使它并非交付的前提", "缺少汇报方式不构成缺口", "步骤仅在确有依赖时规定先后")
+                .doesNotContain("分别保留要做的事、怎样算完成及如何反馈", "只补充会改变本次执行或结论的内容");
+        var builder = RestClient.builder();
+        var server = MockRestServiceServer.bindTo(builder).build();
+        var response = enhancement(input, body);
+        ((ObjectNode) response.path("task")).withArray("additions").addObject()
+                .put("text", addition).put("gap", "跳转切换未写明仍按提醒筛选")
+                .put("benefit", "用户能直接找到待审核工单").putArray("bodyQuotes").add(addition);
+        expect(server, scope(input), input, NaturalPromptMaterialHandoffInstructions.PREPARE);
+        expect(server, response, input, instruction);
+        var result = provider(builder.build()).enhance(input, draft -> {
+            var task = draft.taskUnderstanding().resolve(input);
+            task.review().validateEnhancement(task, draft.optimizedPrompt());
+            return draft;
+        });
+        assertThat(result.optimizedPrompt()).isEqualTo(body);
+        assertThat(result.taskUnderstanding().additions()).extracting(NaturalTaskUnderstanding.Addition::text).containsExactly(addition);
+        server.verify();
+    }
+
+    @Test
     void organizationCandidateSendsAlignedBodyWithExistingSourceProtocol() throws Exception {
         var input = input("迁移前先比对两张主表绑定的字典，字典不同再比较字典值。")
                 .withStrategyVersion(NaturalPromptExecutionDetailsInstructions.ORGANIZATION_VERSION);
