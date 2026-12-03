@@ -359,7 +359,8 @@ class NaturalExpressionProviderTest {
     @ValueSource(strings = {"日期稍后确认，不承诺额外赔偿。", "没有相关资料，按现有信息继续。", "无权访问该系统，请保留这个限制。"})
     void currentAndPlanningMaterialsAndActualAnswersReachBothStages(String answer) throws Exception {
         for (String version : List.of(NaturalPromptExpressionInstructions.VERSION, NaturalPromptMaterialHandoffInstructions.VERSION,
-                NaturalPromptExecutionDetailsInstructions.ORGANIZATION_VERSION)) {
+                NaturalPromptExecutionDetailsInstructions.ORGANIZATION_VERSION,
+                NaturalPromptExecutionDetailsInstructions.GROUNDED_STEPS_VERSION)) {
             var input = materialInput(answer).withStrategyVersion(version);
             var builder = RestClient.builder();
             var server = MockRestServiceServer.bindTo(builder).build();
@@ -397,7 +398,8 @@ class NaturalExpressionProviderTest {
             "core-repair-v8,日期稍后确认，不承诺额外赔偿。", "core-repair-v8,''",
             "execution-details-v1,日期稍后确认，不承诺额外赔偿。", "execution-details-v1,''",
             "execution-details-v2,日期稍后确认，不承诺额外赔偿。", "execution-details-v2,''",
-            "execution-details-v4,日期稍后确认，不承诺额外赔偿。", "execution-details-v4,''"})
+            "execution-details-v4,日期稍后确认，不承诺额外赔偿。", "execution-details-v4,''",
+            "execution-details-v7,日期稍后确认，不承诺额外赔偿。", "execution-details-v7,''"})
     void planSupportsNoQuestionAndAnImportantUserDecision(String version, String answer) throws Exception {
         var input = (answer.isEmpty() ? input("附件可多选，最大10MB，请先确认大小限制的含义。") : materialInput(answer))
                 .withStrategyVersion(version);
@@ -405,7 +407,8 @@ class NaturalExpressionProviderTest {
         var server = MockRestServiceServer.bindTo(builder).build();
         String preparation = switch (version) {
             case NaturalPromptExecutionDetailsInstructions.VERSION, NaturalPromptExecutionDetailsInstructions.CURRENT_TASK_VERSION,
-                    NaturalPromptExecutionDetailsInstructions.ORGANIZATION_VERSION
+                    NaturalPromptExecutionDetailsInstructions.ORGANIZATION_VERSION,
+                    NaturalPromptExecutionDetailsInstructions.GROUNDED_STEPS_VERSION
                     -> NaturalPromptMaterialHandoffInstructions.PREPARE;
             case NaturalPromptExpressionInstructions.VERSION -> NaturalPromptExpressionInstructions.PREPARE;
             default -> NaturalPromptProjectTaskInstructions.PREPARE;

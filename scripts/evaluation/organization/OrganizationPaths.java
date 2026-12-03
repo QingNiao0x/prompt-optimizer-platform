@@ -64,9 +64,10 @@ public class OrganizationPaths {
             replayAnswers(Path.of(args[1]));
             return;
         }
-        boolean decisionTrial = args.length == 5 && Set.of("v5", "v6").contains(args[4]);
+        boolean decisionTrial = args.length == 5 && Set.of("v5", "v6", "v7").contains(args[4]);
         if (!(args.length == 4 || decisionTrial)) throw new IllegalArgumentException("评测参数无效");
         String candidateVersion = switch (args.length == 5 ? args[4] : "v4") {
+            case "v7" -> NaturalPromptExecutionDetailsInstructions.GROUNDED_STEPS_VERSION;
             case "v6" -> NaturalPromptExecutionDetailsInstructions.SELECTIVE_COMPLETION_VERSION;
             case "v5" -> NaturalPromptExecutionDetailsInstructions.DECISION_SCOPE_VERSION;
             default -> NaturalPromptExecutionDetailsInstructions.ORGANIZATION_VERSION;
@@ -112,8 +113,9 @@ public class OrganizationPaths {
     private void run(JsonNode sample, String id, String form, String path, boolean candidate, Path root,
             String candidateVersion) throws Exception {
         String raw = sample.path("raw").asText(), material = sample.path("material").asText();
-        if (candidateVersion.equals(NaturalPromptExecutionDetailsInstructions.SELECTIVE_COMPLETION_VERSION)
-                && !form.equals("natural")) throw new IllegalArgumentException("v6 只对照自然增强");
+        if ((candidateVersion.equals(NaturalPromptExecutionDetailsInstructions.SELECTIVE_COMPLETION_VERSION)
+                || candidateVersion.equals(NaturalPromptExecutionDetailsInstructions.GROUNDED_STEPS_VERSION))
+                && !form.equals("natural")) throw new IllegalArgumentException("该候选只对照自然增强");
         String version = candidate ? candidateVersion : NaturalPromptExecutionDetailsInstructions.DELIVERY_BOUNDARY_VERSION;
         ObjectNode output = JSON.createObjectNode().put("id", id).put("form", form).put("workflow", path)
                 .put("arm", candidate ? "candidate" : "baseline");
@@ -218,8 +220,10 @@ public class OrganizationPaths {
                 var record = JSON.readTree(archive.resolve("results/" + id + "_natural_normal-plan_" + arm + ".json").toFile());
                 var question = JSON.treeToValue(record.path("questions").get(0), PlanQuestion.class);
                 var answers = answerDecision(sample, List.of(question));
-                if (answers.size() != 1 || !answers.getFirst().answer().equals(sample.path("answer").asText())
-                        || !answers.getFirst().questionId().equals(question.id())) throw new AssertionError(id);
+                // 冻结意图用于匹配选项，真实提交的文字来自选项的 answer，可能与冻结意图措辞不同。
+                var recorded = record.path("submittedAnswers");
+                if (recorded.size() != 1 || answers.size() != 1
+                        || !JSON.valueToTree(answers).equals(recorded)) throw new AssertionError(id + " " + arm);
                 var select = (ObjectNode) sample.deepCopy();
                 select.put("optionMatch", java.util.regex.Pattern.quote(question.options().getLast().label()));
                 if (!answerDecision(select, List.of(question)).getFirst().answer().equals(question.options().getLast().answer()))
