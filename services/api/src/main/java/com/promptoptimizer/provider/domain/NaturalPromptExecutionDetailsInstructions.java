@@ -24,6 +24,8 @@ public final class NaturalPromptExecutionDetailsInstructions {
     public static final String DECISION_SCOPE_VERSION = "execution-details-v5";
     /** 与日常 v3 对照的按需补全候选，仅由服务端显式选择。 */
     public static final String SELECTIVE_COMPLETION_VERSION = "execution-details-v6";
+    /** 单独验证主动补全及其范围判断，进入日常请求须先完成同信息对照。 */
+    public static final String GROUNDED_STEPS_VERSION = "execution-details-v7";
     public static final String ENHANCE = enhancement();
     public static final String CURRENT_TASK_ENHANCE = currentTaskEnhancement();
     public static final String DELIVERY_BOUNDARY_ENHANCE = replaceOnce(CURRENT_TASK_ENHANCE,
@@ -34,6 +36,15 @@ public final class NaturalPromptExecutionDetailsInstructions {
             """
                     先说清用户这次要做什么。将入口、对象、动作和材料之间容易误解或遗漏的关系写在对应要求里，写清哪个动作影响什么结果、哪份材料适用于哪里。
                     只补能防止具体错做或漏做的步骤、条件或验收要求。明确要求照常保留。把功能联动直接写成要实现的行为，勿另加解释对应关系的交付。诊断任务先核实候选原因，再按授权行动。需求已足够时，整理表达即可。""");
+    /** 用原始委托约束每个对象和条件，准备阶段的转述仅帮助定位出处。 */
+    public static final String GROUNDED_STEPS_ENHANCE = replaceOnce(DELIVERY_BOUNDARY_ENHANCE, """
+                后续打算与本轮授权分开。例如后续要新增模块，而这轮只评估、给结论、不改代码，当前交付就是评估结论及其依据，不把后续实施写成本轮授权。
+                本轮已经授权的修改、补测试或直接实施保持为实施，不改成只读评估。
+                """, """
+                根据原始委托和真实题答确定本轮动作、交付物及停止的位置；taskScope 只帮助定位原句，转述与原句冲突时以原句为准。
+                逐个对象保留其适用材料、条件和例外。材料只适用于指定区域或步骤时，其他部分继续按原要求；资料中的额外工作和未来计划不构成当前委托。
+                只评估就交付判断和依据，只阅读后等待就停在等待。已委托修改或补测试时，保留实际实施及对应测试任务。
+                """);
     private static final String ORGANIZED_BODY = replaceOnce(DELIVERY_BOUNDARY_ENHANCE,
             "依据完整原始要求、适用上下文和实际题答，正文先写本轮要做什么、交付什么、有哪些明确边界，再写长期目标和背景细节。",
             "使用完整原始要求、适用上下文和实际题答。\n" + PromptContentOrganization.GUIDANCE);
@@ -71,7 +82,8 @@ public final class NaturalPromptExecutionDetailsInstructions {
     /** 正文候选继承已采用的提示词交付边界，不能因策略版本变化而漏检。 */
     public static boolean checksPromptDelivery(String version) {
         return DELIVERY_BOUNDARY_VERSION.equals(version) || ORGANIZATION_VERSION.equals(version)
-                || DECISION_SCOPE_VERSION.equals(version) || SELECTIVE_COMPLETION_VERSION.equals(version);
+                || DECISION_SCOPE_VERSION.equals(version) || SELECTIVE_COMPLETION_VERSION.equals(version)
+                || GROUNDED_STEPS_VERSION.equals(version);
     }
 
     /** 替换v6对应的正文指导，响应协议、来源引文和范围校验继续复用。 */

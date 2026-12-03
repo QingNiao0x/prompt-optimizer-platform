@@ -88,6 +88,22 @@ class NaturalExpressionProviderTest {
     }
 
     @Test
+    void groundedStepsKeepsTheDeliveryBoundaryAndScopeEvidence() throws Exception {
+        String version = NaturalPromptExecutionDetailsInstructions.GROUNDED_STEPS_VERSION;
+        String instruction = NaturalPromptInstructions.enhancementInstruction(version);
+        assertThat(instruction).contains(PromptDeliverable.GUIDANCE, "逐个对象保留其适用材料、条件和例外",
+                "只评估就交付判断和依据", "已委托修改或补测试时");
+        assertThat(NaturalPromptInstructions.planningInstruction(version)).isEqualTo(NaturalPromptMaterialHandoffInstructions.PLAN);
+        assertThat(NaturalPromptInstructions.requiresTaskReview(version)).isTrue();
+        var input = input("查明两处模块能否合并，先给判断，暂不修改。").withStrategyVersion(version);
+        assertDirectContext(input, input.rawPrompt(), payload -> {
+            var scope = payload.at("/taskScope/actions/0");
+            assertThat(scope.path("timing").asText()).isEqualTo("CURRENT");
+            assertThat(scope.at("/evidence/0/quote").asText()).isEqualTo(input.rawPrompt());
+        });
+    }
+
+    @Test
     void organizationCandidateSendsAlignedBodyWithExistingSourceProtocol() throws Exception {
         var input = input("迁移前先比对两张主表绑定的字典，字典不同再比较字典值。")
                 .withStrategyVersion(NaturalPromptExecutionDetailsInstructions.ORGANIZATION_VERSION);
