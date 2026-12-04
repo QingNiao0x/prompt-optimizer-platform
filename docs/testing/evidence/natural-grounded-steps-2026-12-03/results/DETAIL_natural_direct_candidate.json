@@ -1,0 +1,11 @@
+{
+  "id" : "DETAIL",
+  "form" : "natural",
+  "workflow" : "direct",
+  "arm" : "candidate",
+  "guidance" : "execution-details-v7",
+  "body" : "写一个 JS 函数 loadDraft，供表单打开时调用，用于查询详情并预填表单。只返回这一个函数的代码，不要附带其他内容。\n\n调用约定为 loadDraft(id, fetchDetail, setForm)：fetchDetail(id) 返回 Promise，成功值为 { title, note }；旧表单的 note 可以为空，而文本框需要字符串，因此预填时需把 note 处理成字符串（如为空则填空字符串）。用 title 和 note 调用 setForm 完成预填。打开新工单前界面会先清空表单。查询失败由上层捕获并显示提示，函数内不要吞掉错误，让 Promise 正常向上抛出即可。",
+  "actualAnswers" : null,
+  "chainVersion" : "execution-details-v7",
+  "status" : "DELIVERED"
+}

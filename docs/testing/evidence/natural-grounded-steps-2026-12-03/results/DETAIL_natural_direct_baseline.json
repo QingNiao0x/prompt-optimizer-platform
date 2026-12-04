@@ -1,0 +1,11 @@
+{
+  "id" : "DETAIL",
+  "form" : "natural",
+  "workflow" : "direct",
+  "arm" : "baseline",
+  "guidance" : "execution-details-v3",
+  "body" : "写一个 JS 函数 loadDraft，接到表单打开时调用，查详情并预填。调用约定为 loadDraft(id, fetchDetail, setForm)，其中 fetchDetail(id) 返回 Promise，成功值为 { title, note }；旧表单的 note 可以为空，文本框需要字符串。打开新工单前界面会先清空表单。查询失败由上层捕获并显示提示，函数内不处理失败提示。只返回这一个函数。",
+  "actualAnswers" : null,
+  "chainVersion" : "execution-details-v3",
+  "status" : "DELIVERED"
+}
