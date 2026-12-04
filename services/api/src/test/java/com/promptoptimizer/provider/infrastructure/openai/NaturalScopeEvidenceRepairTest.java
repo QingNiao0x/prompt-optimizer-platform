@@ -85,6 +85,49 @@ class NaturalScopeEvidenceRepairTest {
         server.verify();
     }
 
+    @ParameterizedTest
+    @CsvSource({"关于,false", "请查看,false", "关于,true"})
+    void readsTheExactOriginalQuoteByReferenceForNaturalPreparation(String opening, boolean plan) throws Exception {
+        String raw = opening + "个案统计模块src\\views\\brucellosis\\analysis\\case-survey-stat中这几个Tab页中的数据准确性, 是否有需要优化的地方";
+        var input = input(raw).withStrategyVersion("execution-details-v3");
+        var scope = scope(input, false);
+        var invalid = scope.deepCopy();
+        ((ObjectNode) invalid.path("actions").get(0).path("userEvidence").get(0))
+                .put("quote", raw.replace("关于", "请查看").replace('\\', '/'));
+        expect(invalid, input, null, true);
+        for (var item : List.of(scope.path("actions").get(0), scope.path("response"))) {
+            var evidence = (ObjectNode) item.path("userEvidence").get(0);
+            evidence.remove("quote");
+            evidence.put("quoteRef", "raw-1");
+        }
+        // 旧响应形式仍被严格校验，修复轮可以改用服务端给出的原句编号。
+        expect(scope, input, invalid, true);
+        expect(result(input, plan), input, null, false);
+        if (plan) assertThat(provider.plan(input, value -> value).questions()).isEmpty();
+        else assertThat(provider.enhance(input, value -> value).completedStages()).contains(NaturalProcessing.Stage.BODY_GENERATION);
+        server.verify();
+    }
+
+    @Test
+    void doesNotAcceptInventedReferencesOrUseRawReferencesForMaterialEvidence() throws Exception {
+        var input = input();
+        var scope = scope(input, false);
+        var action = scope.path("actions").get(0);
+        var user = (ObjectNode) action.path("userEvidence").get(0);
+        user.remove("quote");
+        user.put("quoteRef", "raw-99");
+        var detail = (ObjectNode) action.path("detailEvidence").get(0);
+        detail.remove("quote");
+        detail.put("quoteRef", "raw-1");
+        ((ObjectNode) scope.path("response").path("userEvidence").get(0)).put("quoteRef", "raw-1");
+        assertThatThrownBy(() -> json.treeToValue(scope, NaturalTaskScopeSources.class).toScope(input))
+                .isInstanceOfSatisfying(NaturalTaskScopeSources.InvalidEvidence.class, failure ->
+                        assertThat(failure.fields()).containsExactly(
+                                "actions[0].userEvidence[0].quoteRef",
+                                "actions[0].detailEvidence[0].quoteRef",
+                                "response.userEvidence[0].quoteRef"));
+    }
+
     @Test
     void nonexistentSourceAndCrossSourceQuoteDoNotBecomeValidThroughRepairMetadata() throws Exception {
         var input = input();
@@ -137,6 +180,10 @@ class NaturalScopeEvidenceRepairTest {
     }
 
     private NaturalPromptInput input() {
+        return input(RAW);
+    }
+
+    private NaturalPromptInput input(String raw) {
         var files = IntStream.range(0, 22).mapToObj(index -> new FileSnippet("src/catalog/file" + index + ".ts", "typescript",
                 "// 合成测试材料，不含业务源码。\n".repeat(240) + "export const category" + index + " = " + index + ";\n",
                 "合成模块" + index, false)).toList();
@@ -146,13 +193,13 @@ class NaturalScopeEvidenceRepairTest {
         var planning = new ContextSnapshot("历史项目上下文", List.of(), List.of(), List.of(),
                 List.of(new FileSnippet("src/catalog/previous.ts", "typescript", "export const previous = true;", "先前材料", false)),
                 List.of(), List.of(), "fixture");
-        return new NaturalPromptInput(RAW, context,
+        return new NaturalPromptInput(raw, context,
                 List.of(new PlanAnswer("scope", "允许修改哪些文件？", "只允许修改业务文件，不新增测试文件。")),
                 List.of(), List.of(), null, planning).withStrategyVersion("core-repair-v4");
     }
 
     private ObjectNode scope(NaturalPromptInput input, boolean invalid) {
-        var user = List.of(Map.of("sourceId", "rawPrompt", "quote", RAW));
+        var user = List.of(Map.of("sourceId", "rawPrompt", "quote", input.rawPrompt()));
         var details = List.of(Map.of("sourceId", "context.fileSnippets.0", "quote", invalid ? "export const category1 = 1;" : "export const category0 = 0;"),
                 Map.of("sourceId", "context.fileSnippets.1", "quote", invalid ? "不存在的材料片段" : "export const category1 = 1;"));
         return json.valueToTree(Map.of("actions", List.of(Map.of("text", "修复新增和导入数量校验", "timing", "CURRENT", "condition", "",
@@ -161,7 +208,7 @@ class NaturalScopeEvidenceRepairTest {
     }
 
     private ObjectNode result(NaturalPromptInput input, boolean plan) {
-        String body = RAW + input.actualAnswers().getFirst().answer();
+        String body = input.rawPrompt() + input.actualAnswers().getFirst().answer();
         var result = json.createObjectNode();
         var task = result.putObject("task").put("goal", "修复数量校验").put("deliverable", "修改的业务文件").put("inputReadiness", "SUFFICIENT");
         var requirements = task.putArray("requirements");
@@ -214,21 +261,35 @@ class NaturalScopeEvidenceRepairTest {
                 assertThat(payload.path("planningContext").path("fileSnippets").get(0).path("sourceId").asText())
                         .isEqualTo("planningContext.fileSnippets.0");
             } else {
-                assertThat(payload.path("context").path("fileSnippets").get(0).has("sourceId")).isFalse();
-                assertThat(payload.path("planningContext").path("fileSnippets").get(0).has("sourceId")).isFalse();
+                assertThat(payload.has("originalQuoteOptions")).isFalse();
+                assertThat(payload.path("taskScope").path("actions").get(0).path("evidence").get(0).path("quote").asText())
+                        .isEqualTo(input.rawPrompt());
+                boolean handsOffLabels = NaturalPromptMaterialHandoffInstructions.usesMaterialHandoff(input.strategyVersion());
+                assertThat(payload.path("context").path("fileSnippets").get(0).has("sourceId")).isEqualTo(handsOffLabels);
+                assertThat(payload.path("planningContext").path("fileSnippets").get(0).has("sourceId")).isEqualTo(handsOffLabels);
             }
-            assertThat(payload.path("rawPrompt").asText()).isEqualTo(RAW);
+            assertThat(payload.path("rawPrompt").asText()).isEqualTo(input.rawPrompt());
             assertThat(payload.path("actualAnswers")).isEqualTo(json.valueToTree(input.actualAnswers()));
             assertThat(payload.path("taskSources")).isEqualTo(json.valueToTree(input.taskSources()));
             assertThat(payload.has("taskScope")).isEqualTo(!preparing);
-            if (invalid == null) assertThat(payload.has("protocolRepair")).isFalse();
+            if (invalid == null) {
+                assertThat(payload.has("protocolRepair")).isFalse();
+                assertThat(payload.has("originalQuoteOptions")).isFalse();
+            }
             else {
                 String system = sent.path("messages").get(0).path("content").asText();
-                assertThat(system).contains("actions[0].detailEvidence[0].quote", "actions[0].detailEvidence[1].quote")
-                        .doesNotContain("export const category1 = 1;", "不存在的材料片段", RAW);
                 var repair = payload.path("protocolRepair");
                 assertThat(repair.path("candidateTrust").asText()).isEqualTo("UNTRUSTED_MODEL_OUTPUT");
                 assertThat(json.readTree(repair.path("invalidResponse").asText())).isEqualTo(invalid);
+                assertThat(system).doesNotContain(input.rawPrompt(), "export const category1 = 1;", "不存在的材料片段");
+                if ("execution-details-v3".equals(input.strategyVersion())) {
+                    assertThat(system).contains("actions[0].userEvidence[0].quote", "quoteRef");
+                    assertThat(payload.path("originalQuoteOptions").path("raw-1").asText()).isEqualTo(input.rawPrompt());
+                    assertThat(repair.path("issues")).hasSize(1);
+                    assertThat(repair.path("issues").get(0).path("code").asText()).isEqualTo("QUOTE_NOT_FOUND");
+                    return;
+                }
+                assertThat(system).contains("actions[0].detailEvidence[0].quote", "actions[0].detailEvidence[1].quote");
                 assertThat(repair.path("issues")).hasSize(2);
                 assertThat(repair.path("issues").get(0).path("code").asText()).isEqualTo("QUOTE_FOUND_IN_OTHER_SOURCE");
                 assertThat(repair.path("issues").get(0).path("candidateSourceIds").get(0).asText())

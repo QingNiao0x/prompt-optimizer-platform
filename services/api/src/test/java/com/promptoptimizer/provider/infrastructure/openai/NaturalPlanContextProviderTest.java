@@ -246,8 +246,8 @@ class NaturalPlanContextProviderTest {
     @ValueSource(strings = {"context.customDescription", "untrusted-secret-text"})
     void invalidSourceDiagnosticsDoNotEchoModelSuppliedValues(String sourceId) {
         var input = input(List.of());
-        var valid = new NaturalTaskScope.Evidence("rawPrompt", RAW);
-        var bad = new NaturalTaskScope.Evidence(sourceId, "不应输出的引文");
+        var valid = new NaturalTaskScopeSources.SourceEvidence("rawPrompt", RAW, null);
+        var bad = new NaturalTaskScopeSources.SourceEvidence(sourceId, "不应输出的引文", null);
         var scope = new NaturalTaskScopeSources(List.of(new NaturalTaskScopeSources.Action("写通知", NaturalTaskScope.Timing.CURRENT,
                 "", List.of(valid, bad), List.of())), new NaturalTaskScopeSources.Response(
                 NaturalTaskScope.ResponseBasis.EXPLICIT, "通知", List.of(valid), List.of()));

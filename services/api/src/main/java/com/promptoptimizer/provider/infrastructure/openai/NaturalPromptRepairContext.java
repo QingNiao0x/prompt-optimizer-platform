@@ -36,18 +36,25 @@ final class NaturalPromptRepairContext {
      */
     static String userMessage(ObjectMapper json, JsonNode original, String candidate, JsonNode parsed,
             NaturalPromptInput input, boolean malformedJson) {
-        return userMessage(original, candidate, inspect(json, parsed, input, malformedJson));
+        return userMessage(original, candidate, inspect(json, parsed, input, malformedJson), Map.of());
     }
 
     /** v4范围准备独立使用来源字段诊断，不向准备阶段追加正文、框架或覆盖表要求。 */
     static String scopeUserMessage(JsonNode original, String candidate, NaturalTaskScopeSources.InvalidEvidence failure) {
+        var quoteOptions = failure.issues().stream().anyMatch(issue -> issue.field().contains(".userEvidence["))
+                ? NaturalTaskScopeSources.originalQuoteOptions(original.path("rawPrompt").asText())
+                : Map.<String, String>of();
         return userMessage(original, candidate, failure.issues().stream()
-                .map(issue -> new Issue(issue.reason().name(), issue.field(), null, issue.candidateSourceIds())).toList());
+                .map(issue -> new Issue(issue.reason().name(), issue.field(), null, issue.candidateSourceIds())).toList(), quoteOptions);
     }
 
     /** 无效候选作为不可信数据供定位，完整输入、来源目录及真实题答保持原值；不写入日志。 */
-    private static String userMessage(JsonNode original, String candidate, List<Issue> diagnostics) {
+    private static String userMessage(JsonNode original, String candidate, List<Issue> diagnostics, Map<String, String> quoteOptions) {
         ObjectNode payload = original.deepCopy();
+        if (!quoteOptions.isEmpty()) {
+            var options = payload.putObject("originalQuoteOptions");
+            quoteOptions.forEach(options::put);
+        }
         ObjectNode repair = payload.putObject("protocolRepair");
         repair.put("candidateTrust", "UNTRUSTED_MODEL_OUTPUT");
         boolean sensitive = candidate != null && new SensitiveValueScanner().containsCredential(candidate);

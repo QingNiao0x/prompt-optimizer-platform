@@ -1,0 +1,521 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="docx-page-size" content="A4">
+<title>Prompt Optimizer Platform 项目说明</title>
+<style>
+
+:root {
+  --ff-heading: "微软雅黑", "Microsoft YaHei", "PingFang SC", sans-serif;
+  --ff-body: "微软雅黑", "Microsoft YaHei", "PingFang SC", sans-serif;
+  --ff-code: "Consolas", "Courier New", monospace;
+  --fs-title: 27pt;
+  --fs-h1: 22pt;
+  --fs-h2: 18pt;
+  --fs-h3: 14pt;
+  --fs-body: 12pt;
+  --fs-lead: 13pt;
+  --fs-small: 10pt;
+  --fs-caption: 9.5pt;
+  --fs-table: 10.5pt;
+  --fs-code: 9pt;
+  --lh-body: 1.75;
+  --lh-heading: 1.35;
+  --lh-code: 1.45;
+  --fw-heading: 700;
+  --fw-body: 400;
+  --fw-bold: 700;
+  --color-primary: #1565C0;
+  --color-primary-dark: #0D47A1;
+  --color-text: #212121;
+  --color-heading: #1A237E;
+  --color-muted: #616161;
+  --color-border: #D9E2EC;
+  --color-surface: #F5F8FC;
+  --color-surface-strong: #EAF2FB;
+  --color-table-head: #1565C0;
+  --color-table-head-text: #FFFFFF;
+  --color-table-alt: #F7FAFD;
+  --color-code-bg: #F4F6F8;
+  --color-code-text: #24313F;
+  --color-white: #FFFFFF;
+  --color-strong: #0D47A1;
+  --spacing-paragraph: 8pt;
+  --spacing-block: 14pt;
+  --spacing-section: 26pt;
+  --spacing-subsection: 18pt;
+  --spacing-page-x: 2.3cm;
+  --spacing-page-top: 2.4cm;
+  --spacing-page-bottom: 2.2cm;
+  --radius-card: 4pt;
+  --page-content-width: 16cm;
+}
+
+@page {
+  size: A4;
+  margin: var(--spacing-page-top) var(--spacing-page-x) var(--spacing-page-bottom);
+  @bottom-center { content: counter(page); }
+}
+
+html, body {
+  margin: 0;
+  padding: 0;
+}
+
+body {
+  max-width: var(--page-content-width);
+  margin-left: auto;
+  margin-right: auto;
+  background: var(--color-white);
+  color: var(--color-text);
+  font-family: var(--ff-body);
+  font-size: var(--fs-body);
+  line-height: var(--lh-body);
+}
+
+section[role="body"] {
+  width: 100%;
+}
+
+h1, h2, h3, h4 {
+  font-family: var(--ff-heading);
+  line-height: var(--lh-heading);
+  font-weight: var(--fw-heading);
+}
+
+h1.doc-title {
+  margin: 0 0 var(--spacing-block) 0;
+  padding: 22pt 20pt;
+  background: var(--color-primary);
+  color: var(--color-white);
+  font-size: var(--fs-title);
+  letter-spacing: 0.5pt;
+  text-align: left;
+  border-radius: var(--radius-card);
+}
+
+h2 {
+  margin: var(--spacing-section) 0 var(--spacing-block) 0;
+  padding-bottom: 5pt;
+  color: var(--color-heading);
+  font-size: var(--fs-h2);
+  border-bottom: 1.5pt solid var(--color-primary);
+  text-align: left;
+  text-indent: 0;
+}
+
+h3 {
+  margin: var(--spacing-subsection) 0 8pt 0;
+  color: var(--color-primary-dark);
+  font-size: var(--fs-h3);
+  text-align: left;
+  text-indent: 0;
+}
+
+p {
+  margin: 0 0 var(--spacing-paragraph) 0;
+  color: var(--color-text);
+  font-family: var(--ff-body);
+  font-size: var(--fs-body);
+  line-height: var(--lh-body);
+  text-align: justify;
+  text-indent: 2em;
+}
+
+p.label {
+  margin-top: 12pt;
+  color: var(--color-primary-dark);
+  font-weight: var(--fw-bold);
+  text-indent: 0;
+  text-align: left;
+}
+
+p.summary-lead {
+  margin-bottom: 8pt;
+  color: var(--color-heading);
+  font-size: var(--fs-lead);
+  font-weight: var(--fw-bold);
+  line-height: 1.55;
+  text-indent: 0;
+  text-align: left;
+}
+
+p.summary-text, p.summary-meta {
+  text-indent: 0;
+  text-align: left;
+}
+
+p.summary-meta {
+  margin-top: 4pt;
+  color: var(--color-primary-dark);
+}
+
+p.stage-note {
+  margin-top: 10pt;
+  margin-bottom: 0;
+  padding-top: 8pt;
+  border-top: 0.5pt solid var(--color-border);
+  color: var(--color-muted);
+  font-size: var(--fs-small);
+  line-height: 1.65;
+  text-indent: 0;
+  text-align: left;
+}
+
+strong {
+  color: var(--color-strong);
+  font-weight: var(--fw-bold);
+}
+
+em {
+  color: var(--color-muted);
+}
+
+a {
+  color: var(--color-primary);
+  text-decoration: underline;
+}
+
+code {
+  padding: 0 2pt;
+  background: var(--color-code-bg);
+  color: var(--color-code-text);
+  font-family: var(--ff-code);
+  font-size: var(--fs-table);
+}
+
+table {
+  width: 100%;
+  border-collapse: collapse;
+  margin: 4pt 0 var(--spacing-block) 0;
+}
+
+table.executive-summary {
+  margin-top: 0;
+  margin-bottom: var(--spacing-block);
+  background: var(--color-surface);
+  border-top: 4pt solid var(--color-primary);
+  border-bottom: 0.5pt solid var(--color-border);
+}
+
+table.executive-summary td {
+  padding: 14pt 16pt 12pt 16pt;
+  background: var(--color-surface);
+}
+
+table.executive-summary p {
+  margin-bottom: 6pt;
+}
+
+table.data-table {
+  margin-top: 8pt;
+  margin-bottom: var(--spacing-block);
+}
+
+table.data-table th {
+  padding: 6pt 7pt;
+  background: var(--color-table-head);
+  color: var(--color-table-head-text);
+  border: 0.5pt solid var(--color-table-head);
+  font-family: var(--ff-heading);
+  font-size: var(--fs-table);
+  font-weight: var(--fw-bold);
+  line-height: 1.45;
+  text-align: left;
+  text-indent: 0;
+}
+
+table.data-table td {
+  padding: 5pt 7pt;
+  border: 0.5pt solid var(--color-border);
+  color: var(--color-text);
+  font-family: var(--ff-body);
+  font-size: var(--fs-table);
+  line-height: 1.55;
+  text-align: left;
+  text-indent: 0;
+  vertical-align: top;
+}
+
+table.data-table tr.row-alt td {
+  background: var(--color-table-alt);
+}
+
+table.data-table td code {
+  font-size: var(--fs-code);
+}
+
+ul.bullets {
+  margin: 4pt 0 var(--spacing-paragraph) 0;
+  padding-left: 1.6em;
+}
+
+ul.bullets li {
+  margin: 0 0 5pt 0;
+  color: var(--color-text);
+  font-family: var(--ff-body);
+  font-size: var(--fs-body);
+  line-height: var(--lh-body);
+  text-align: justify;
+}
+
+p.step {
+  margin: 0 0 6pt 0;
+  padding-left: 2.2em;
+  text-indent: -2.2em;
+  text-align: justify;
+}
+
+span.step-number {
+  display: inline-block;
+  min-width: 1.8em;
+  color: var(--color-primary);
+  font-weight: var(--fw-bold);
+}
+
+figure.doc-figure {
+  margin: 8pt 0 var(--spacing-block) 0;
+  padding: 0;
+}
+
+figure.doc-figure p.figure-image {
+  margin: 0;
+  text-align: center;
+  text-indent: 0;
+}
+
+figure.doc-figure img {
+  max-width: 100%;
+  height: auto;
+}
+
+figure.doc-figure p.figure-caption {
+  margin: 5pt 0 0 0;
+  color: var(--color-muted);
+  font-size: var(--fs-caption);
+  line-height: 1.55;
+  text-align: center;
+  text-indent: 0;
+}
+
+table.code-block {
+  margin: 6pt 0 var(--spacing-block) 0;
+  border: 0.5pt solid var(--color-border);
+  background: var(--color-code-bg);
+}
+
+table.code-block td {
+  padding: 9pt 10pt;
+  background: var(--color-code-bg);
+}
+
+p.code-line {
+  margin: 0;
+  color: var(--color-code-text);
+  font-family: var(--ff-code);
+  font-size: var(--fs-code);
+  line-height: var(--lh-code);
+  text-align: left;
+  text-indent: 0;
+  white-space: pre-wrap;
+  word-break: break-all;
+}
+
+</style>
+</head>
+<body>
+<section role="body">
+<div data-src-block="b-0001"></div>
+<div data-src-block="b-0002"></div>
+<div data-src-block="b-0003"></div>
+<div data-src-block="b-0004"></div>
+<div data-src-block="b-0005"></div>
+<div data-src-block="b-0006"></div>
+<div data-src-block="b-0007"></div>
+<div data-src-block="b-0008"></div>
+<div data-src-block="b-0009"></div>
+<div data-src-block="b-0010"></div>
+<div data-src-block="b-0011"></div>
+<div data-src-block="b-0012"></div>
+<div data-src-block="b-0013"></div>
+<div data-src-block="b-0014"></div>
+<div data-src-block="b-0015"></div>
+<div data-src-block="b-0016"></div>
+<div data-src-block="b-0017"></div>
+<div data-src-block="b-0018"></div>
+<div data-src-block="b-0019"></div>
+<div data-src-block="b-0020"></div>
+<div data-src-block="b-0021"></div>
+<div data-src-block="b-0022"></div>
+<div data-src-block="b-0023"></div>
+<div data-src-block="b-0024"></div>
+<div data-src-block="b-0025"></div>
+<div data-src-block="b-0026"></div>
+<div data-src-block="b-0027"></div>
+<div data-src-block="b-0028"></div>
+<div data-src-block="b-0029"></div>
+<div data-src-block="b-0030"></div>
+<div data-src-block="b-0031"></div>
+<div data-src-block="b-0032"></div>
+<div data-src-block="b-0033"></div>
+<div data-src-block="b-0034"></div>
+<div data-src-block="b-0035"></div>
+<div data-src-block="b-0036"></div>
+<div data-src-block="b-0037"></div>
+<div data-src-block="b-0038"></div>
+<div data-src-block="b-0039"></div>
+<div data-src-block="b-0040"></div>
+<div data-src-block="b-0041"></div>
+<div data-src-block="b-0042"></div>
+<div data-src-block="b-0043"></div>
+<div data-src-block="b-0044"></div>
+<div data-src-block="b-0045"></div>
+<div data-src-block="b-0046"></div>
+<div data-src-block="b-0047"></div>
+<div data-src-block="b-0048"></div>
+<div data-src-block="b-0049"></div>
+<div data-src-block="b-0050"></div>
+<div data-src-block="b-0051"></div>
+<div data-src-block="b-0052"></div>
+<div data-src-block="b-0053"></div>
+<div data-src-block="b-0054"></div>
+<div data-src-block="b-0055"></div>
+<div data-src-block="b-0056"></div>
+<div data-src-block="b-0057"></div>
+<div data-src-block="b-0058"></div>
+<div data-src-block="b-0059"></div>
+<div data-src-block="b-0060"></div>
+<div data-src-block="b-0061"></div>
+<div data-src-block="b-0062"></div>
+<div data-src-block="b-0063"></div>
+<div data-src-block="b-0064"></div>
+<div data-src-block="b-0065"></div>
+<div data-src-block="b-0066"></div>
+<div data-src-block="b-0067"></div>
+<div data-src-block="b-0068"></div>
+<div data-src-block="b-0069"></div>
+<div data-src-block="b-0070"></div>
+<div data-src-block="b-0071"></div>
+<div data-src-block="b-0072"></div>
+<div data-src-block="b-0073"></div>
+<div data-src-block="b-0074"></div>
+<div data-src-block="b-0075"></div>
+<div data-src-block="b-0076"></div>
+<div data-src-block="b-0077"></div>
+<div data-src-block="b-0078"></div>
+<div data-src-block="b-0079"></div>
+<div data-src-block="b-0080"></div>
+<div data-src-block="b-0081"></div>
+<div data-src-block="b-0082"></div>
+<div data-src-block="b-0083"></div>
+<div data-src-block="b-0084"></div>
+<div data-src-block="b-0085"></div>
+<div data-src-block="b-0086"></div>
+<div data-src-block="b-0087"></div>
+<div data-src-block="b-0088"></div>
+<div data-src-block="b-0089"></div>
+<div data-src-block="b-0090"></div>
+<div data-src-block="b-0091"></div>
+<div data-src-block="b-0092"></div>
+<div data-src-block="b-0093"></div>
+<div data-src-block="b-0094"></div>
+<div data-src-block="b-0095"></div>
+<div data-src-block="b-0096"></div>
+<div data-src-block="b-0097"></div>
+<div data-src-block="b-0098"></div>
+<div data-src-block="b-0099"></div>
+<div data-src-block="b-0100"></div>
+<div data-src-block="b-0101"></div>
+<div data-src-block="b-0102"></div>
+<div data-src-block="b-0103"></div>
+<div data-src-block="b-0104"></div>
+<div data-src-block="b-0105"></div>
+<div data-src-block="b-0106"></div>
+<div data-src-block="b-0107"></div>
+<div data-src-block="b-0108"></div>
+<div data-src-block="b-0109"></div>
+<div data-src-block="b-0110"></div>
+<div data-src-block="b-0111"></div>
+<div data-src-block="b-0112"></div>
+<div data-src-block="b-0113"></div>
+<div data-src-block="b-0114"></div>
+<div data-src-block="b-0115"></div>
+<div data-src-block="b-0116"></div>
+<div data-src-block="b-0117"></div>
+<div data-src-block="b-0118"></div>
+<div data-src-block="b-0119"></div>
+<div data-src-block="b-0120"></div>
+<div data-src-block="b-0121"></div>
+<div data-src-block="b-0122"></div>
+<div data-src-block="b-0123"></div>
+<div data-src-block="b-0124"></div>
+<div data-src-block="b-0125"></div>
+<div data-src-block="b-0126"></div>
+<div data-src-block="b-0127"></div>
+<div data-src-block="b-0128"></div>
+<div data-src-block="b-0129"></div>
+<div data-src-block="b-0130"></div>
+<div data-src-block="b-0131"></div>
+<div data-src-block="b-0132"></div>
+<div data-src-block="b-0133"></div>
+<div data-src-block="b-0134"></div>
+<div data-src-block="b-0135"></div>
+<div data-src-block="b-0136"></div>
+<div data-src-block="b-0137"></div>
+<div data-src-block="b-0138"></div>
+<div data-src-block="b-0139"></div>
+<div data-src-block="b-0140"></div>
+<div data-src-block="b-0141"></div>
+<div data-src-block="b-0142"></div>
+<div data-src-block="b-0143"></div>
+<div data-src-block="b-0144"></div>
+<div data-src-block="b-0145"></div>
+<div data-src-block="b-0146"></div>
+<div data-src-block="b-0147"></div>
+<div data-src-block="b-0148"></div>
+<div data-src-block="b-0149"></div>
+<div data-src-block="b-0150"></div>
+<div data-src-block="b-0151"></div>
+<div data-src-block="b-0152"></div>
+<div data-src-block="b-0153"></div>
+<div data-src-block="b-0154"></div>
+<div data-src-block="b-0155"></div>
+<div data-src-block="b-0156"></div>
+<div data-src-block="b-0157"></div>
+<div data-src-block="b-0158"></div>
+<div data-src-block="b-0159"></div>
+<div data-src-block="b-0160"></div>
+<div data-src-block="b-0161"></div>
+<div data-src-block="b-0162"></div>
+<div data-src-block="b-0163"></div>
+<div data-src-block="b-0164"></div>
+<div data-src-block="b-0165"></div>
+<div data-src-block="b-0166"></div>
+<div data-src-block="b-0167"></div>
+<div data-src-block="b-0168"></div>
+<div data-src-block="b-0169"></div>
+<div data-src-block="b-0170"></div>
+<div data-src-block="b-0171"></div>
+<div data-src-block="b-0172"></div>
+<div data-src-block="b-0173"></div>
+<div data-src-block="b-0174"></div>
+<div data-src-block="b-0175"></div>
+<div data-src-block="b-0176"></div>
+<div data-src-block="b-0177"></div>
+<div data-src-block="b-0178"></div>
+<div data-src-block="b-0179"></div>
+<div data-src-block="b-0180"></div>
+<div data-src-block="b-0181"></div>
+<div data-src-block="b-0182"></div>
+<div data-src-block="b-0183"></div>
+<div data-src-block="b-0184"></div>
+<div data-src-block="b-0185"></div>
+<div data-src-block="b-0186"></div>
+<div data-src-block="b-0187"></div>
+<div data-src-block="b-0188"></div>
+<div data-src-block="b-0189"></div>
+<div data-src-block="b-0190"></div>
+</section>
+</body>
+</html>
