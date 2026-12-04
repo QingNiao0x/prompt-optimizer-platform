@@ -1,0 +1,53 @@
+{
+  "number": 42,
+  "phase": "works",
+  "job": "PICKUP_raw",
+  "request": {
+    "max_tokens": 4000,
+    "messages": [
+      {
+        "role": "system",
+        "content": "根据用户需求和同样的材料完成实际作品。按原任务授权执行。材料不足处明确局部限制。"
+      },
+      {
+        "role": "user",
+        "content": "{\"prompt\":\"写一段员工群通知，让大家知道下周领工牌的位置变了。\",\"material\":\"从下周一开始，周一到周五 9:00—17:00 在二楼前台领取。已经领取的旧工牌继续使用。有人在问是否每个人都要重新领。\",\"authorizedScope\":\"只交可复制的群通知正文，由用户自行发送。\"}"
+      }
+    ],
+    "model": "deepseek-v4-flash",
+    "temperature": 0.2,
+    "thinking": {
+      "type": "disabled"
+    }
+  },
+  "startedAt": "2026-12-04T02:54:54.148Z",
+  "status": 200,
+  "response": {
+    "id": "6440de00-6f08-47f3-88cf-88625591d9a8",
+    "object": "chat.completion",
+    "created": 1796352892,
+    "model": "deepseek-flash",
+    "choices": [
+      {
+        "index": 0,
+        "message": {
+          "role": "assistant",
+          "content": "【工牌领取地点变更通知】\n\n各位同事：\n\n自下周一起，工牌领取地点调整至二楼前台，领取时间为周一至周五 9:00—17:00。\n\n已领取的旧工牌可继续使用，无需更换。关于是否需要每个人重新领取：本次仅为领取地点变更，不要求全员重新领取；尚未领取或需新领工牌的同事，请按上述时间地点前往办理。\n\n请相互转告，谢谢配合。"
+        },
+        "logprobs": null,
+        "finish_reason": "stop"
+      }
+    ],
+    "usage": {
+      "prompt_tokens": 107,
+      "completion_tokens": 95,
+      "total_tokens": 202,
+      "prompt_tokens_details": {
+        "cached_tokens": 0
+      },
+      "prompt_cache_hit_tokens": 0,
+      "prompt_cache_miss_tokens": 107
+    },
+    "system_fingerprint": "bc19ba97cbe016479903222bb1578db6"
+  }
+}

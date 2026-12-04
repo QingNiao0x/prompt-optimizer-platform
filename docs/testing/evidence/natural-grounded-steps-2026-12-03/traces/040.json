@@ -1,0 +1,53 @@
+{
+  "number": 40,
+  "phase": "works",
+  "job": "DETAIL_candidate",
+  "request": {
+    "max_tokens": 4000,
+    "messages": [
+      {
+        "role": "system",
+        "content": "根据用户需求和同样的材料完成实际作品。按原任务授权执行。材料不足处明确局部限制。"
+      },
+      {
+        "role": "user",
+        "content": "{\"prompt\":\"写一个 JS 函数 loadDraft，供表单打开时调用，用于查询详情并预填表单。只返回这一个函数的代码，不要附带其他内容。\\n\\n调用约定为 loadDraft(id, fetchDetail, setForm)：fetchDetail(id) 返回 Promise，成功值为 { title, note }；旧表单的 note 可以为空，而文本框需要字符串，因此预填时需把 note 处理成字符串（如为空则填空字符串）。用 title 和 note 调用 setForm 完成预填。打开新工单前界面会先清空表单。查询失败由上层捕获并显示提示，函数内不要吞掉错误，让 Promise 正常向上抛出即可。\",\"material\":\"调用约定 loadDraft(id, fetchDetail, setForm)，fetchDetail(id) 返回 Promise，成功值为 { title, note }，旧表单的 note 可以为空，文本框需要字符串。打开新工单前界面会先清空表单。查询失败由上层捕获并显示提示。\",\"authorizedScope\":\"只交一个 JavaScript 函数，调用约定遵循材料。\"}"
+      }
+    ],
+    "model": "deepseek-v4-flash",
+    "temperature": 0.2,
+    "thinking": {
+      "type": "disabled"
+    }
+  },
+  "startedAt": "2026-12-04T02:54:52.631Z",
+  "status": 200,
+  "response": {
+    "id": "8959bb60-d217-4a77-906c-2bfcb48afdb0",
+    "object": "chat.completion",
+    "created": 1796352891,
+    "model": "deepseek-flash",
+    "choices": [
+      {
+        "index": 0,
+        "message": {
+          "role": "assistant",
+          "content": "```js\nfunction loadDraft(id, fetchDetail, setForm) {\n  return fetchDetail(id).then(function (detail) {\n    var title = detail.title;\n    var note = detail.note == null ? '' : String(detail.note);\n    setForm(title, note);\n  });\n}\n```"
+        },
+        "logprobs": null,
+        "finish_reason": "stop"
+      }
+    ],
+    "usage": {
+      "prompt_tokens": 262,
+      "completion_tokens": 64,
+      "total_tokens": 326,
+      "prompt_tokens_details": {
+        "cached_tokens": 0
+      },
+      "prompt_cache_hit_tokens": 0,
+      "prompt_cache_miss_tokens": 262
+    },
+    "system_fingerprint": "bc19ba97cbe016479903222bb1578db6"
+  }
+}

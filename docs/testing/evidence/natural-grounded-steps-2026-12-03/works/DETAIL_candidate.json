@@ -1,0 +1,4 @@
+{
+  "status": 200,
+  "body": "```js\nfunction loadDraft(id, fetchDetail, setForm) {\n  return fetchDetail(id).then(function (detail) {\n    var title = detail.title;\n    var note = detail.note == null ? '' : String(detail.note);\n    setForm(title, note);\n  });\n}\n```"
+}

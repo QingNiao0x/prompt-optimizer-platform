@@ -1,0 +1,53 @@
+{
+  "number": 41,
+  "phase": "works",
+  "job": "PICKUP_candidate",
+  "request": {
+    "max_tokens": 4000,
+    "messages": [
+      {
+        "role": "system",
+        "content": "根据用户需求和同样的材料完成实际作品。按原任务授权执行。材料不足处明确局部限制。"
+      },
+      {
+        "role": "user",
+        "content": "{\"prompt\":\"请写一段员工群通知，告知大家下周领取工牌的位置有变。通知中写明：从下周一开始，周一至周五 9:00—17:00，在二楼前台领取工牌。已经领取的旧工牌继续使用。另外，有人在问是否每个人都要重新领，通知里请就这一点作出说明；如果现有信息不足以确定是否人人都要重新领取，就不要编造结论，可以提示大家按通知中的领取安排办理，或说明具体以何为准。通知要简短、清楚，适合直接发在员工群里。\",\"material\":\"从下周一开始，周一到周五 9:00—17:00 在二楼前台领取。已经领取的旧工牌继续使用。有人在问是否每个人都要重新领。\",\"authorizedScope\":\"只交可复制的群通知正文，由用户自行发送。\"}"
+      }
+    ],
+    "model": "deepseek-v4-flash",
+    "temperature": 0.2,
+    "thinking": {
+      "type": "disabled"
+    }
+  },
+  "startedAt": "2026-12-04T02:54:53.147Z",
+  "status": 200,
+  "response": {
+    "id": "0aa5e672-b5d3-498d-b1c5-4ab1cf1e832e",
+    "object": "chat.completion",
+    "created": 1796352891,
+    "model": "deepseek-flash",
+    "choices": [
+      {
+        "index": 0,
+        "message": {
+          "role": "assistant",
+          "content": "【工牌领取地点变更通知】\n\n各位同事：\n\n自下周一起，工牌领取地点调整为二楼前台，领取时间为周一至周五 9:00—17:00。\n\n已领取的旧工牌可继续使用。\n\n关于是否每个人都需要重新领取：目前尚未明确，请大家以本通知的领取安排为准；如有进一步要求，将另行通知。\n\n请相互转告，谢谢配合。"
+        },
+        "logprobs": null,
+        "finish_reason": "stop"
+      }
+    ],
+    "usage": {
+      "prompt_tokens": 209,
+      "completion_tokens": 83,
+      "total_tokens": 292,
+      "prompt_tokens_details": {
+        "cached_tokens": 0
+      },
+      "prompt_cache_hit_tokens": 0,
+      "prompt_cache_miss_tokens": 209
+    },
+    "system_fingerprint": "bc19ba97cbe016479903222bb1578db6"
+  }
+}

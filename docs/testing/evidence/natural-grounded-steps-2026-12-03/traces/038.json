@@ -1,0 +1,53 @@
+{
+  "number": 38,
+  "phase": "works",
+  "job": "DETAIL_raw",
+  "request": {
+    "max_tokens": 4000,
+    "messages": [
+      {
+        "role": "system",
+        "content": "根据用户需求和同样的材料完成实际作品。按原任务授权执行。材料不足处明确局部限制。"
+      },
+      {
+        "role": "user",
+        "content": "{\"prompt\":\"写一个 JS 函数 loadDraft，接到表单打开时调用，查详情并预填。只返回这一个函数。\",\"material\":\"调用约定 loadDraft(id, fetchDetail, setForm)，fetchDetail(id) 返回 Promise，成功值为 { title, note }，旧表单的 note 可以为空，文本框需要字符串。打开新工单前界面会先清空表单。查询失败由上层捕获并显示提示。\",\"authorizedScope\":\"只交一个 JavaScript 函数，调用约定遵循材料。\"}"
+      }
+    ],
+    "model": "deepseek-v4-flash",
+    "temperature": 0.2,
+    "thinking": {
+      "type": "disabled"
+    }
+  },
+  "startedAt": "2026-12-04T02:54:51.191Z",
+  "status": 200,
+  "response": {
+    "id": "e1527ecf-7e01-4846-b1fd-20f83fd5be01",
+    "object": "chat.completion",
+    "created": 1796352889,
+    "model": "deepseek-flash",
+    "choices": [
+      {
+        "index": 0,
+        "message": {
+          "role": "assistant",
+          "content": "```js\nfunction loadDraft(id, fetchDetail, setForm) {\n  return fetchDetail(id).then((detail) => {\n    const title = detail && detail.title != null ? String(detail.title) : '';\n    const note = detail && detail.note != null ? String(detail.note) : '';\n    setForm({ title, note });\n  });\n}\n```"
+        },
+        "logprobs": null,
+        "finish_reason": "stop"
+      }
+    ],
+    "usage": {
+      "prompt_tokens": 140,
+      "completion_tokens": 78,
+      "total_tokens": 218,
+      "prompt_tokens_details": {
+        "cached_tokens": 0
+      },
+      "prompt_cache_hit_tokens": 0,
+      "prompt_cache_miss_tokens": 140
+    },
+    "system_fingerprint": "bc19ba97cbe016479903222bb1578db6"
+  }
+}
