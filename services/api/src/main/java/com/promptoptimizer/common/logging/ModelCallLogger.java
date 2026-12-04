@@ -97,7 +97,8 @@ public final class ModelCallLogger {
         String message = "event=model.call.failed requestId={} workflowId={} operation={} providerRoute={} "
                 + "model={} selectionSource={} failureType={} retryable={} upstreamStatus={} willRetry={} "
                 + "attempt={} inputItems={} inputTokens={} outputTokens={} totalTokens={} durationMs={} "
-                + "validationReason={} validationField={}";
+                + "validationReason={} validationField={} naturalStage={} naturalStrategy={}";
+        Attempt current = CURRENT_ATTEMPT.get();
         Object[] fields = {
                 LogFields.value(MDC.get("requestId")),
                 LogFields.value(MDC.get("workflowId")),
@@ -116,7 +117,9 @@ public final class ModelCallLogger {
                 tokenCount(tokenUsage == null ? null : tokenUsage.totalTokens()),
                 Math.max(0, durationMs),
                 LogFields.value(currentValidationReason()),
-                LogFields.value(currentValidationField())
+                LogFields.value(currentValidationField()),
+                LogFields.value(current == null || current.naturalStage == null ? null : current.naturalStage.name()),
+                LogFields.value(current == null ? null : current.naturalStrategy)
         };
         if (willRetry) {
             LOGGER.warn(message, fields);
@@ -149,6 +152,18 @@ public final class ModelCallLogger {
         if (attempt != null) {
             attempt.validationReason = reason == null ? null : reason.name();
             attempt.validationField = ModelCallObservation.safeValidationField(field);
+        }
+    }
+
+    /** 标记正在校验的自然增强响应职责，可区分同一请求内的尝试。 */
+    public enum NaturalStage { SCOPE_PREPARATION, ENHANCEMENT_RESPONSE, PLAN_RESPONSE }
+
+    /** 给阶段读取失败附上服务端选定的职责和版本，仅用于本次日志定位。 */
+    public static void captureNaturalStage(NaturalStage stage, String strategyVersion) {
+        Attempt attempt = CURRENT_ATTEMPT.get();
+        if (attempt != null) {
+            attempt.naturalStage = stage;
+            attempt.naturalStrategy = strategyVersion;
         }
     }
 
@@ -265,6 +280,8 @@ public final class ModelCallLogger {
         private Integer upstreamStatus;
         private String transportState = "UNKNOWN";
         private String validationReason;
+        private NaturalStage naturalStage;
+        private String naturalStrategy;
         private String validationField;
         private boolean published;
         private boolean closed;

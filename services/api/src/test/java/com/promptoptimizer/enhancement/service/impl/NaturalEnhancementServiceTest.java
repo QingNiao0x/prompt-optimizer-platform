@@ -69,6 +69,37 @@ class NaturalEnhancementServiceTest {
         assertThat(provider.last.strategyVersion()).isEqualTo("31");
     }
 
+    @Test
+    void adminPreviewUsesV8ForDirectAndAnsweredPlanWhileOtherAccountsKeepV3() {
+        var preview = mock(NaturalEnhancementAdminPreview.class);
+        var admin = identity.get();
+        when(preview.appliesTo(admin)).thenReturn(true);
+        var catalog = mock(PlatformModelCatalog.class);
+        when(catalog.resolve(any())).thenReturn(new PlatformModelCatalog.ModelEntry(new UUID(0, 4),
+                "fixture:model", "fixture", "model", "Fixture model", true, true, 0));
+        service = new NaturalEnhancementService(analyzer, new ProtectedContextFilterImpl(), sessions, actor,
+                catalog, provider, settings, preview);
+        String raw = "写一封邮件";
+        var direct = request(raw, null, List.of(), "fixture:model");
+        assertThat(service.optimize(direct).chainVersion()).isEqualTo("execution-details-v8");
+
+        provider.questions = List.of(new PlanQuestion("audience", "发给谁？", "影响称呼",
+                PlanQuestionType.FREE_TEXT, List.of(), List.of(), true));
+        var plan = service.plan(new OptimizationPlanRequest(raw, "", List.of(), null, "fixture:model"));
+        assertThat(provider.last.strategyVersion()).isEqualTo("execution-details-v8");
+        var answer = new PlanAnswer("audience", "发给谁？", "本组同事");
+        var planned = request(raw, new PlanConfirmation(plan.planId(), null, List.of(answer)), List.of(), "fixture:model");
+        assertThat(service.optimize(planned).confirmedPlanAnswers()).containsExactly(answer);
+        assertThat(provider.last.strategyVersion()).isEqualTo("execution-details-v8");
+        assertThat(service.optimizeTrial(direct).chainVersion()).isEqualTo("execution-details-v3");
+        assertThat(service.optimize(direct, "31").chainVersion()).isEqualTo("31");
+
+        identity.set(new ActorIdentity(new UUID(0, 99), admin.tenantId(), admin.workspaceId(), "other@local", "Other"));
+        assertThat(service.optimize(direct).chainVersion()).isEqualTo("execution-details-v3");
+        service.plan(new OptimizationPlanRequest(raw, "", List.of(), null, "fixture:model"));
+        assertThat(provider.last.strategyVersion()).isEqualTo("execution-details-v3");
+    }
+
     @ParameterizedTest
     @ValueSource(strings = {"写一封邮件", "编写一个Java函数", "查询全球使用AI最多的职业/行业"})
     void directGenerationHasCanonicalBodyWithoutFixedClausesOrSyntheticSections(String raw) {

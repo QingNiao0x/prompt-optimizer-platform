@@ -464,6 +464,7 @@ public class OpenAiCompatibleNaturalPromptProvider implements NaturalPromptProvi
     private ScopePreparation prepareScope(NaturalPromptInput input, String operation) {
         String instruction = scopeInstruction(input.strategyVersion());
         return invoke(input, instruction, operation, (body, metadata) -> {
+            ModelCallLogger.captureNaturalStage(ModelCallLogger.NaturalStage.SCOPE_PREPARATION, input.strategyVersion());
             try {
                 if (NaturalPromptPlanContextInstructions.usesProtocol(input.strategyVersion())) {
                     NaturalTaskScopeSources sources = scopeSourcesReader.readValue(body);
@@ -486,6 +487,10 @@ public class OpenAiCompatibleNaturalPromptProvider implements NaturalPromptProvi
                         || usesRequirementRegistry(input.strategyVersion()))
                         ? scope.resolveAdvisory(input) : scope.resolve(input), metadata);
             } catch (IOException | IllegalArgumentException failure) {
+                if (NaturalPromptPlanContextInstructions.usesProtocol(input.strategyVersion())
+                        && failure instanceof com.fasterxml.jackson.databind.JsonMappingException mapping) {
+                    throw NaturalPromptJsonFailure.mapping(mapping);
+                }
                 throw invalid("任务动作与回应边界协议无效");
             }
         });
@@ -663,12 +668,19 @@ public class OpenAiCompatibleNaturalPromptProvider implements NaturalPromptProvi
 
     /** 严格读取增强专用语义字段后生成内部覆盖记录，24仅忽略无权威诊断，不删除非法Plan字段放行。 */
     private NaturalPromptDraft readEnhancementPhase(JsonNode body, NaturalPromptInput input, ProviderMetadata metadata) {
+        ModelCallLogger.captureNaturalStage(ModelCallLogger.NaturalStage.ENHANCEMENT_RESPONSE, input.strategyVersion());
         try {
             ObjectReader reader = NaturalPromptStageInstructions.acceptsDiagnosticFields(input.strategyVersion())
                     ? diagnosticEnhancementReader : enhancementPhaseReader;
             NaturalPromptPhasePayloads.Enhancement payload = reader.readValue(
                     NaturalPromptBalancedInstructions.VERSION.equals(input.strategyVersion())
                             ? NaturalPromptDiagnosticProjection.normalize(body) : body);
+            if (NaturalPromptPlanContextInstructions.usesProtocol(input.strategyVersion())) {
+                if (payload.optimizedPrompt() == null || payload.optimizedPrompt().isBlank()) {
+                    throw NaturalPromptJsonFailure.missing("optimizedPrompt");
+                }
+                if (payload.task() == null) throw NaturalPromptJsonFailure.missing("task");
+            }
             var draft = payload.toDraft(input, metadata);
             // v6工程采用与候选均核对目标归属；材料提供细节，用户任务和实际回答提供授权。
             if (NaturalPromptBalancedInstructions.VERSION.equals(input.strategyVersion())
@@ -687,12 +699,18 @@ public class OpenAiCompatibleNaturalPromptProvider implements NaturalPromptProvi
 
     /** Plan的依据与题目就地绑定；注册、实际回答确认与历史保存仍由现有应用服务负责。 */
     private PlanningProviderResponse readPlanningPhase(JsonNode body, NaturalPromptInput input, ProviderMetadata metadata) {
+        ModelCallLogger.captureNaturalStage(ModelCallLogger.NaturalStage.PLAN_RESPONSE, input.strategyVersion());
         try {
             ObjectReader reader = NaturalPromptStageInstructions.acceptsDiagnosticFields(input.strategyVersion())
                     ? diagnosticPlanningReader : planningPhaseReader;
             NaturalPromptPhasePayloads.Planning payload = reader.readValue(
                     NaturalPromptBalancedInstructions.VERSION.equals(input.strategyVersion())
                             ? NaturalPromptDiagnosticProjection.normalize(body) : body);
+            if (NaturalPromptPlanContextInstructions.usesProtocol(input.strategyVersion())) {
+                if (payload.summary() == null || payload.summary().isBlank()) throw NaturalPromptJsonFailure.missing("summary");
+                if (payload.task() == null) throw NaturalPromptJsonFailure.missing("task");
+                if (payload.questions() == null) throw NaturalPromptJsonFailure.missing("questions");
+            }
             return payload.toResponse(input, metadata);
         } catch (IOException | IllegalArgumentException failure) {
             if (NaturalPromptPlanContextInstructions.usesProtocol(input.strategyVersion())
@@ -933,7 +951,7 @@ public class OpenAiCompatibleNaturalPromptProvider implements NaturalPromptProvi
                         var diagnostic = NaturalPromptJsonFailure.diagnose(json,
                                 invalidCandidate == null ? "" : unwrap(invalidCandidate), failure);
                         mapped = diagnostic;
-                        repairHint = "\n修复位置 " + diagnostic.getField() + "。" + diagnostic.getReason().repairInstruction();
+                        repairHint = "\n修复位置 " + diagnostic.getField() + "。" + NaturalPromptJsonFailure.repairInstruction(diagnostic);
                     }
                     if (boundedRepair && attempt < MAX_ATTEMPTS) {
                         attemptUser = NaturalPromptRepairContext.userMessage(json, payload, invalidCandidate, parsedCandidate, input, true);
@@ -948,10 +966,17 @@ public class OpenAiCompatibleNaturalPromptProvider implements NaturalPromptProvi
                     repairHint = "";
                     if (retry && NaturalPromptPlanContextInstructions.usesProtocol(input.strategyVersion())
                             && failure instanceof com.promptoptimizer.provider.domain.ProviderResponseValidationException diagnostic) {
-                        repairHint = "\n修复位置 " + diagnostic.getField() + "。" + diagnostic.getReason().repairInstruction();
+                        repairHint = "\n修复位置 " + diagnostic.getField() + "。" + NaturalPromptJsonFailure.repairInstruction(diagnostic);
                     }
                     if (retry && metadataOnlyRepair) {
                         metadataRepair = NaturalPromptMetadataRepair.inspect(payload, parsedCandidate, input).orElse(null);
+                        if (metadataRepair != null
+                                && failure instanceof com.promptoptimizer.provider.domain.ProviderResponseValidationException diagnostic
+                                && diagnostic.getReason() == com.promptoptimizer.provider.domain.ProviderResponseValidationException.Reason.NATURAL_FIELD_INVALID
+                                && !metadataRepair.coversField(diagnostic.getField())) {
+                            // 元数据补丁不能纠正范围外的结构错误，保留同阶段完整修复机会。
+                            metadataRepair = null;
+                        }
                     }
                     if (retry && metadataRepair != null) {
                         // 只替换服务端定位的元数据路径；首稿正文和要求文本始终由服务端持有且不可写。

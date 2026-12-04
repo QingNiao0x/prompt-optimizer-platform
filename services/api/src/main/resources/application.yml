@@ -103,6 +103,8 @@ app:
     natural:
       # CURRENT_TASK 使用 execution-details-v3；ORGANIZATION_CANDIDATE 用于受控对照。
       profile: ${NATURAL_ENHANCEMENT_PROFILE:CURRENT_TASK}
+      # 仅匹配这个用户名所绑定的活动平台管理员，空值关闭试用。
+      admin-preview-username: ${NATURAL_ENHANCEMENT_ADMIN_PREVIEW_USERNAME:}
     structured:
       # 对照环境显式开启正文组织候选。
       organization-candidate: ${STRUCTURED_ORGANIZATION_CANDIDATE:false}

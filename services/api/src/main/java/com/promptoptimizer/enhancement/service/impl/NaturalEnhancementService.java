@@ -9,6 +9,7 @@ import com.promptoptimizer.context.service.ContextAnalyzer;
 import com.promptoptimizer.enhancement.domain.*;
 import com.promptoptimizer.enhancement.dto.*;
 import com.promptoptimizer.enhancement.service.PlanningSessionService;
+import com.promptoptimizer.identity.service.ActorIdentity;
 import com.promptoptimizer.identity.service.CurrentActor;
 import com.promptoptimizer.policy.domain.ConstraintBundle;
 import com.promptoptimizer.policy.domain.PlatformConstraintRules;
@@ -20,6 +21,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import java.time.Clock;
 import java.util.*;
+import java.util.function.Predicate;
 import java.util.stream.Collectors;
 
 /**
@@ -40,13 +42,14 @@ public class NaturalEnhancementService {
     private final SensitiveValueDetector sensitive = new SensitiveValueDetector();
     private final Clock clock;
     private final NaturalEnhancementSettings settings;
+    private final Predicate<ActorIdentity> adminPreview;
 
     /** 复用基础安全与会话服务，独立Provider负责新生成和新提问协议。 */
     @Autowired
     public NaturalEnhancementService(ContextAnalyzer analyzer, ProtectedContextFilter filter,
             PlanningSessionService sessions, CurrentActor actor, PlatformModelCatalog catalog, NaturalPromptProvider provider,
-            NaturalEnhancementSettings settings) {
-        this(analyzer, filter, sessions, actor, catalog, provider, Clock.systemUTC(), settings);
+            NaturalEnhancementSettings settings, NaturalEnhancementAdminPreview adminPreview) {
+        this(analyzer, filter, sessions, actor, catalog, provider, Clock.systemUTC(), settings, adminPreview::appliesTo);
     }
 
     /** 保留显式构造的兼容入口；与Spring注入采用相同默认配置，历史显式版本不受影响。 */
@@ -66,6 +69,14 @@ public class NaturalEnhancementService {
     public NaturalEnhancementService(ContextAnalyzer analyzer, ProtectedContextFilter filter,
             PlanningSessionService sessions, CurrentActor actor, PlatformModelCatalog catalog,
             NaturalPromptProvider provider, Clock clock, NaturalEnhancementSettings settings) {
+        this(analyzer, filter, sessions, actor, catalog, provider, clock, settings, ignored -> false);
+    }
+
+    /** 认证入口选择账号试用版本。显式版本和访客入口仍直接使用各自策略。 */
+    private NaturalEnhancementService(ContextAnalyzer analyzer, ProtectedContextFilter filter,
+            PlanningSessionService sessions, CurrentActor actor, PlatformModelCatalog catalog,
+            NaturalPromptProvider provider, Clock clock, NaturalEnhancementSettings settings,
+            Predicate<ActorIdentity> adminPreview) {
         this.analyzer = analyzer;
         this.filter = filter;
         this.sessions = sessions;
@@ -74,16 +85,22 @@ public class NaturalEnhancementService {
         this.provider = provider;
         this.clock = clock;
         this.settings = settings;
+        this.adminPreview = adminPreview;
     }
 
     /** 生成完整自然正文；零问题 Plan 与有回答 Plan 均通过同一服务端绑定入口。 */
     public PromptDocument optimize(OptimizationRequest request) {
-        return optimize(request, settings.strategyVersion());
+        return optimizeAuthorized(request, strategyFor(actor.require()));
     }
 
     /** 旧历史显式选择已知版本；新请求使用当前版本，未知版本在模型调用前拒绝。 */
     public PromptDocument optimize(OptimizationRequest request, String strategyVersion) {
         actor.require();
+        return optimizeAuthorized(request, strategyVersion);
+    }
+
+    /** 已通过认证的显式版本和账号试用版本使用同一 Plan 绑定校验。 */
+    private PromptDocument optimizeAuthorized(OptimizationRequest request, String strategyVersion) {
         return generate(request, strategyVersion, sessions.confirm(request.rawPrompt(), request.context().customDescription(),
                 request.conversationHistory(), request.planConfirmation()));
     }
@@ -102,12 +119,18 @@ public class NaturalEnhancementService {
 
     /** 仅供已核验归属的历史服务调用；历史题答不冒充仍有效的短期Plan会话。 */
     public PromptDocument revise(OptimizationRequest request, List<PlanAnswer> savedAnswers, NaturalPromptRevision revision) {
-        actor.require();
+        String strategyVersion = strategyFor(actor.require());
         rejectInput(revision.previousPrompt());
         rejectInput(revision.feedback());
         revision.earlierFeedback().forEach(this::rejectInput);
-        return generate(request, settings.strategyVersion(),
+        return generate(request, strategyVersion,
                 new PlanningSessionService.ConfirmedPlan(savedAnswers, null, false), revision);
+    }
+
+    /** 已登录时由服务器决定策略，账号试用只覆盖当前请求的自然链路。 */
+    private String strategyFor(ActorIdentity authenticated) {
+        return adminPreview.test(authenticated)
+                ? NaturalPromptExecutionDetailsInstructions.PRACTICAL_DETAILS_VERSION : settings.strategyVersion();
     }
 
     /** 首次增强与定向修改复用资料过滤、权限、来源及组装前后检查。 */
@@ -188,16 +211,21 @@ public class NaturalEnhancementService {
 
     /** 第四版指导最多八题，协议容量仍为64且不截断；注册后最终回答受服务端所有权和TTL约束。 */
     public OptimizationPlan plan(OptimizationPlanRequest request) {
-        return plan(request, settings.strategyVersion());
+        return planAuthorized(request, strategyFor(actor.require()));
     }
 
     /** 服务端兼容分发与受控对照可显式选择已知策略，浏览器请求不能自报版本。 */
     public OptimizationPlan plan(OptimizationPlanRequest request, String strategyVersion) {
+        actor.require();
+        return planAuthorized(request, strategyVersion);
+    }
+
+    /** 使用服务端选定版本生成认证用户的 Plan，仍通过既有问题与会话校验。 */
+    private OptimizationPlan planAuthorized(OptimizationPlanRequest request, String strategyVersion) {
         if (!NaturalPromptInstructions.supports(strategyVersion)) {
             throw new com.promptoptimizer.common.exception.UnsupportedResultVersionException("自然Plan版本暂不支持，请重新生成确认问题。");
         }
         long start = clock.millis();
-        actor.require();
         rejectInput(request.rawPrompt());
         rejectInput(request.contextDescription());
         request.conversationHistory().forEach(message -> rejectInput(message.content()));

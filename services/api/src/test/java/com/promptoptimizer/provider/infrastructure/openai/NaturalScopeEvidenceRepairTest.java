@@ -109,6 +109,41 @@ class NaturalScopeEvidenceRepairTest {
     }
 
     @Test
+    void invalidBodyTypeIsNamedInTheRetryAndAudit() throws Exception {
+        var input = input().withStrategyVersion("execution-details-v3");
+        expect(scope(input, false), input, null, true);
+        var valid = result(input, false);
+        var invalid = valid.deepCopy();
+        invalid.putArray("optimizedPrompt").add("正文不能是数组");
+        expect(invalid, input, null, false);
+        expect(valid, input, null, false, "optimizedPrompt", "非空字符串");
+
+        var calls = new ArrayList<ModelCallObservation>();
+        try (var audit = ModelCallAuditContext.bind(new ModelCallAuditContext.Snapshot(UUID.randomUUID(), (tenant, call) -> calls.add(call)))) {
+            assertThat(provider.enhance(input, value -> value).optimizedPrompt()).isEqualTo(valid.path("optimizedPrompt").asText());
+        }
+        assertThat(calls).hasSize(3);
+        assertThat(calls.get(1).validationReason()).isEqualTo("NATURAL_FIELD_INVALID");
+        assertThat(calls.get(1).validationField()).isEqualTo("optimizedPrompt");
+        server.verify();
+    }
+
+    @Test
+    void invalidRequirementFieldDoesNotSpendTheOnlyRetryOnAnUnrelatedQuote() throws Exception {
+        var input = input().withStrategyVersion("execution-details-v3");
+        expect(scope(input, false), input, null, true);
+        var valid = result(input, false);
+        var invalid = valid.deepCopy();
+        ((ObjectNode) invalid.path("task")).putArray("deliverable").add("非法交付物类型");
+        ((ObjectNode) invalid.at("/task/requirements/0/evidence/0")).put("quote", "模型编造的引用");
+        expect(invalid, input, null, false);
+        expect(valid, input, null, false, "task.deliverable", "字符串");
+
+        assertThat(provider.enhance(input, value -> value).optimizedPrompt()).isEqualTo(valid.path("optimizedPrompt").asText());
+        server.verify();
+    }
+
+    @Test
     void doesNotAcceptInventedReferencesOrUseRawReferencesForMaterialEvidence() throws Exception {
         var input = input();
         var scope = scope(input, false);
@@ -233,10 +268,20 @@ class NaturalScopeEvidenceRepairTest {
 
     /** 检查整个实际请求：原始材料与题答不缩水，修复候选只在第二次准备请求的数据区出现。 */
     private void expect(ObjectNode output, NaturalPromptInput input, ObjectNode invalid, boolean preparing) throws Exception {
+        expect(output, input, invalid, preparing, null, null);
+    }
+
+    /** 字段类型无法局部补正时须重试当前阶段，题答与来源继续完整传入。 */
+    private void expect(ObjectNode output, NaturalPromptInput input, ObjectNode invalid, boolean preparing,
+            String repairField, String expectedType) throws Exception {
         String response = json.writeValueAsString(Map.of("choices", List.of(Map.of("finish_reason", "stop", "message",
                 Map.of("content", json.writeValueAsString(output))))));
         server.expect(requestTo(ENDPOINT)).andExpect(request -> {
             var sent = json.readTree(((MockClientHttpRequest)request).getBodyAsString());
+            if (repairField != null) {
+                assertThat(sent.at("/messages/0/content").asText()).contains(repairField, expectedType)
+                        .doesNotContain("只修复提示词生成响应的内部元数据");
+            }
             String user = sent.path("messages").get(1).path("content").asText();
             var payload = json.readTree(user.substring(user.indexOf('{')));
             var context = payload.path("context").deepCopy();

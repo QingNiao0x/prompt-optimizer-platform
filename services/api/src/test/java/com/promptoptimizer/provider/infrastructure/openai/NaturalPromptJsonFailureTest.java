@@ -34,8 +34,14 @@ class NaturalPromptJsonFailureTest {
         assertThat(privateName.getMessage()).doesNotContain("private-value");
         assertThat(com.promptoptimizer.common.logging.ModelCallObservation.safeValidationField("task.requirements[0].text"))
                 .isEqualTo("task.requirements[0].text");
+        assertThat(com.promptoptimizer.common.logging.ModelCallObservation.safeValidationField("questions[2].options[1].recommended"))
+                .isEqualTo("questions[2].options[1].recommended");
+        assertThat(com.promptoptimizer.common.logging.ModelCallObservation.safeValidationField("actions[0].timing"))
+                .isEqualTo("actions[0].timing");
         assertThat(com.promptoptimizer.common.logging.ModelCallObservation.safeValidationField("task.private-value"))
                 .isNull();
+        var spoofedPath = NaturalPromptJsonFailure.diagnose(json, "{\"task.goal\":1,\"task.goal\":2}", null);
+        assertThat(spoofedPath.getField()).isEqualTo("response");
     }
 
     @Test

@@ -260,6 +260,8 @@ public class GlobalExceptionHandler {
                 message = "模型响应中的补全判断与待确认事项不一致，本次增强未完成。";
             } else if (invalid.getReason() == ProviderResponseValidationException.Reason.SOURCE_EVIDENCE_INVALID) {
                 message = "增强结果里的引用和你的原文不一致，这次没有完成。请再试一次。";
+            } else if (invalid.getReason() == ProviderResponseValidationException.Reason.NATURAL_FIELD_INVALID) {
+                message = "模型返回的字段格式不正确，本次增强未完成。请再试一次。";
             } else if (invalid.getReason() == ProviderResponseValidationException.Reason.RULE_CONFLICT) {
                 message = "增强结果的任务要求和你的原话不一致，这次没有完成。请再试一次。";
             } else if (invalid.getReason() == ProviderResponseValidationException.Reason.DELIVERY_LEVEL_CONFLICT) {

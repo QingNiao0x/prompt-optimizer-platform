@@ -141,6 +141,12 @@ final class NaturalPromptMetadataRepair {
 
         List<Issue> issues() { return issues; }
 
+        /** 字段类型错误只有处在允许替换的子树中，才可把唯一修复机会交给元数据补丁。 */
+        boolean coversField(String field) {
+            String pointer = "/" + field.replace('.', '/').replace('[', '/').replace("]", "");
+            return allowed.stream().anyMatch(path -> pointer.equals(path) || pointer.startsWith(path + "/"));
+        }
+
         /** 旧版本逐字复用原指导，只有实际提供引用目录才启用选择协议。 */
         String instruction() { return references.isEmpty() ? INSTRUCTION : REFERENCE_INSTRUCTION; }
     }

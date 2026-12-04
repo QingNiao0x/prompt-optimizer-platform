@@ -5,12 +5,16 @@ import com.fasterxml.jackson.core.JsonStreamContext;
 import com.fasterxml.jackson.core.JsonToken;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.JsonMappingException;
+import com.fasterxml.jackson.databind.exc.MismatchedInputException;
+import com.fasterxml.jackson.databind.exc.UnrecognizedPropertyException;
+import com.promptoptimizer.provider.domain.NaturalResponseFieldPath;
 import com.promptoptimizer.provider.domain.ProviderResponseValidationException;
 import java.io.IOException;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashSet;
 import java.util.IdentityHashMap;
+import java.util.List;
 import java.util.Set;
 
 /**
@@ -20,14 +24,6 @@ import java.util.Set;
  * @since 0.1.0
  */
 final class NaturalPromptJsonFailure {
-    private static final Set<String> FIELDS = Set.of("task", "requirements", "additions", "openDecisions",
-            "goal", "deliverable", "inputReadiness", "text", "dimensions", "evidence", "sourceId", "quote",
-            "bodyQuotes", "gap", "benefit", "issue", "impact", "kind", "optimizedPrompt", "framework",
-            "actions", "response", "timing", "condition", "userEvidence", "detailEvidence", "basis",
-            "description", "summary", "questions", "unaskedDecisions", "id", "question", "hint", "type",
-            "options", "label", "answer", "recommended", "recommendationReason", "examples",
-            "allowCustomAnswer", "decisionBasis", "whyAsk", "answerDifference");
-
     private NaturalPromptJsonFailure() { }
 
     /** DTO拒绝未知字段或错误类型时只提取白名单路径，保留原cause且不回显失败值。 */
@@ -35,18 +31,46 @@ final class NaturalPromptJsonFailure {
         var parts = new ArrayList<String>();
         for (var reference : cause.getPath()) {
             if (reference.getFieldName() != null) {
-                if (!FIELDS.contains(reference.getFieldName())) {
+                if (!isFieldName(reference.getFieldName())) {
                     return new ProviderResponseValidationException(
                             ProviderResponseValidationException.Reason.NATURAL_FIELD_INVALID, "response", cause);
                 }
                 parts.add(reference.getFieldName());
-            } else if (reference.getIndex() >= 0 && reference.getIndex() <= 9999) {
+            } else if (reference.getIndex() >= 0) {
+                if (reference.getIndex() > 9999) {
+                    return new ProviderResponseValidationException(
+                            ProviderResponseValidationException.Reason.NATURAL_FIELD_INVALID, "response", cause);
+                }
                 parts.add("[" + reference.getIndex() + "]");
             }
         }
-        String field = String.join(".", parts).replace(".[", "[");
         return new ProviderResponseValidationException(ProviderResponseValidationException.Reason.NATURAL_FIELD_INVALID,
-                field.isEmpty() || field.length() > 120 ? "response" : field, cause);
+                safePath(parts), cause);
+    }
+
+    /** 为已有的有限重试补充当前字段的预期类型，不回显Jackson异常消息、类名或值。 */
+    static String repairInstruction(ProviderResponseValidationException failure) {
+        String base = failure.getReason().repairInstruction();
+        if (failure.getReason() != ProviderResponseValidationException.Reason.NATURAL_FIELD_INVALID) return base;
+        if (failure.getCause() instanceof UnrecognizedPropertyException) {
+            return base + "响应包含当前阶段契约之外的字段，请把实际要求放入契约定义的位置。";
+        }
+        if (failure.getField().equals("optimizedPrompt") || failure.getField().equals("summary")) {
+            return base + "该字段必须是非空字符串。";
+        }
+        if (!(failure.getCause() instanceof MismatchedInputException mismatch) || mismatch.getTargetType() == null) return base;
+        Class<?> expected = mismatch.getTargetType();
+        if (expected == String.class) return base + "该字段必须是字符串。";
+        if (expected.isEnum()) return base + "该字段必须使用契约列出的枚举字符串。";
+        if (expected == Boolean.class || expected == boolean.class) return base + "该字段必须是JSON布尔值。";
+        if (expected.isArray() || List.class.isAssignableFrom(expected)) return base + "该字段必须是JSON数组。";
+        if (expected.isRecord()) return base + "该字段必须是契约定义的JSON对象。";
+        return base;
+    }
+
+    /** 已知必填阶段字段为空时使用同一错误码与路径，不凭空补成合格响应。 */
+    static ProviderResponseValidationException missing(String field) {
+        return new ProviderResponseValidationException(ProviderResponseValidationException.Reason.NATURAL_FIELD_INVALID, field);
     }
 
     /** 只在原解析失败后扫描，完整对象的重复键优先定位，其他语法错误使用固定根路径。 */
@@ -80,12 +104,21 @@ final class NaturalPromptJsonFailure {
                 if (current.getCurrentIndex() > 9999) return "response";
                 parts.add("[" + current.getCurrentIndex() + "]");
             } else if (current.getCurrentName() != null) {
-                if (!FIELDS.contains(current.getCurrentName())) return "response";
+                if (!isFieldName(current.getCurrentName())) return "response";
                 parts.add(current.getCurrentName());
             }
         }
         Collections.reverse(parts);
-        String result = String.join(".", parts).replace(".[", "[");
-        return result.isEmpty() || result.length() > 120 ? "response" : result;
+        return safePath(parts);
+    }
+
+    private static boolean isFieldName(String value) {
+        return !value.isEmpty() && value.length() <= 120 && value.matches("[A-Za-z][A-Za-z0-9]*");
+    }
+
+    /** 先校验单个键，再校验拼接路径，避免模型自定义键伪装成多级契约路径。 */
+    private static String safePath(List<String> parts) {
+        String safe = NaturalResponseFieldPath.safe(String.join(".", parts).replace(".[", "["));
+        return safe == null ? "response" : safe;
     }
 }
