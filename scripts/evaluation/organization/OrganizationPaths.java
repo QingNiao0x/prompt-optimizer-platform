@@ -64,9 +64,10 @@ public class OrganizationPaths {
             replayAnswers(Path.of(args[1]));
             return;
         }
-        boolean decisionTrial = args.length == 5 && Set.of("v5", "v6", "v7").contains(args[4]);
+        boolean decisionTrial = args.length == 5 && Set.of("v5", "v6", "v7", "v8").contains(args[4]);
         if (!(args.length == 4 || decisionTrial)) throw new IllegalArgumentException("评测参数无效");
         String candidateVersion = switch (args.length == 5 ? args[4] : "v4") {
+            case "v8" -> NaturalPromptExecutionDetailsInstructions.PRACTICAL_DETAILS_VERSION;
             case "v7" -> NaturalPromptExecutionDetailsInstructions.GROUNDED_STEPS_VERSION;
             case "v6" -> NaturalPromptExecutionDetailsInstructions.SELECTIVE_COMPLETION_VERSION;
             case "v5" -> NaturalPromptExecutionDetailsInstructions.DECISION_SCOPE_VERSION;
@@ -114,7 +115,8 @@ public class OrganizationPaths {
             String candidateVersion) throws Exception {
         String raw = sample.path("raw").asText(), material = sample.path("material").asText();
         if ((candidateVersion.equals(NaturalPromptExecutionDetailsInstructions.SELECTIVE_COMPLETION_VERSION)
-                || candidateVersion.equals(NaturalPromptExecutionDetailsInstructions.GROUNDED_STEPS_VERSION))
+                || candidateVersion.equals(NaturalPromptExecutionDetailsInstructions.GROUNDED_STEPS_VERSION)
+                || candidateVersion.equals(NaturalPromptExecutionDetailsInstructions.PRACTICAL_DETAILS_VERSION))
                 && !form.equals("natural")) throw new IllegalArgumentException("该候选只对照自然增强");
         String version = candidate ? candidateVersion : NaturalPromptExecutionDetailsInstructions.DELIVERY_BOUNDARY_VERSION;
         ObjectNode output = JSON.createObjectNode().put("id", id).put("form", form).put("workflow", path)

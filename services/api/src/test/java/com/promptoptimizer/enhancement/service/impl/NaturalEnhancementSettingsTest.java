@@ -37,6 +37,12 @@ class NaturalEnhancementSettingsTest {
     }
 
     @Test
+    void practicalDetailsCandidateBindsOnlyWhenExplicitlySelected() {
+        runner.withPropertyValues("app.enhancement.natural.profile=PRACTICAL_DETAILS_CANDIDATE").run(context ->
+                assertThat(context.getBean(NaturalEnhancementSettings.class).strategyVersion()).isEqualTo("execution-details-v8"));
+    }
+
+    @Test
     void currentTaskIsTheDefaultAndV6RemainsAnExplicitRollback() {
         runner.run(context -> assertThat(context.getBean(NaturalEnhancementSettings.class).strategyVersion()).isEqualTo("execution-details-v3"));
         runner.withPropertyValues("app.enhancement.natural.profile=MATERIAL_HANDOFF_REPAIR").run(context ->

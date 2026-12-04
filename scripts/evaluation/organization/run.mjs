@@ -27,10 +27,10 @@ const frozenHash = file => study
   : hash(file);
 // 新实验单独冻结题集、判据与产品提交。旧批次通过其归档提交重现。
 if (study) {
-  assert(['v5', 'v6', 'v7'].includes(study.candidate));
+  assert(['v5', 'v6', 'v7', 'v8'].includes(study.candidate));
   sources.push('study.json');
 }
-const maximum = study?.candidate === 'v7' ? 50 : study?.candidate === 'v6' ? 78 : 200;
+const maximum = ({ v6: 78, v7: 50, v8: 40 })[study?.candidate] ?? 200;
 if (mode === 'freeze') {
   const head = execFileSync('git', ['rev-parse', 'HEAD'], { encoding: 'utf8' }).trim();
   save(manifestFile, {

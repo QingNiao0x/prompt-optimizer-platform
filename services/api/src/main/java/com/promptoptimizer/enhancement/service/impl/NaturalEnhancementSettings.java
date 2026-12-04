@@ -40,6 +40,7 @@ public class NaturalEnhancementSettings {
         /** 候选范围只携带出处与阶段，供正文和 Plan 直接从原始资料理解决定。 */ DECISION_SCOPE_CANDIDATE,
         /** 与日常策略比较单段正文补全，准备和 Plan 沿用日常策略。 */ SELECTIVE_COMPLETION_CANDIDATE,
         /** 对照原任务内的主动补全，沿用现有来源、Plan 和交付保护。 */ GROUNDED_STEPS_CANDIDATE,
+        /** 显式对照以执行后果选择补充，普通请求继续使用 CURRENT_TASK。 */ PRACTICAL_DETAILS_CANDIDATE,
         /**
          * 新请求默认。直接增强先写本轮任务、交付和授权，并限制无依据的表名或设计结论。
          * 使用共享提示词交付保护。准备、Plan 和响应协议仍复用 v6；历史记录按保存版本重放。
@@ -67,6 +68,7 @@ public class NaturalEnhancementSettings {
             case DECISION_SCOPE_CANDIDATE -> NaturalPromptExecutionDetailsInstructions.DECISION_SCOPE_VERSION;
             case SELECTIVE_COMPLETION_CANDIDATE -> NaturalPromptExecutionDetailsInstructions.SELECTIVE_COMPLETION_VERSION;
             case GROUNDED_STEPS_CANDIDATE -> NaturalPromptExecutionDetailsInstructions.GROUNDED_STEPS_VERSION;
+            case PRACTICAL_DETAILS_CANDIDATE -> NaturalPromptExecutionDetailsInstructions.PRACTICAL_DETAILS_VERSION;
             case PROJECT_TASK -> NaturalPromptProjectTaskInstructions.EVIDENCE_VERSION;
             case EXPRESSION -> com.promptoptimizer.provider.domain.NaturalPromptExpressionInstructions.VERSION;
             case BALANCED -> com.promptoptimizer.provider.domain.NaturalPromptBalancedInstructions.VERSION;

@@ -104,6 +104,21 @@ class NaturalExpressionProviderTest {
     }
 
     @Test
+    void practicalDetailsUseObservableConsequencesAndPreserveTheStageProtocol() throws Exception {
+        String version = NaturalPromptExecutionDetailsInstructions.PRACTICAL_DETAILS_VERSION;
+        String instruction = NaturalPromptInstructions.enhancementInstruction(version);
+        assertThat(instruction).contains("动作间需要传递的条件", "逐项核对哪些内容属于该局部",
+                "已有信息足够得出的结论直接表达", PromptDeliverable.GUIDANCE)
+                .doesNotContain("只补影响交付的缺口");
+        assertThat(NaturalPromptInstructions.planningInstruction(version))
+                .isEqualTo(NaturalPromptInstructions.planningInstruction(NaturalPromptExecutionDetailsInstructions.GROUNDED_STEPS_VERSION));
+        assertThat(NaturalPromptInstructions.requiresTaskReview(version)).isTrue();
+        var input = input("继续完善仪表板，只在趋势区参考附图。").withStrategyVersion(version);
+        assertDirectContext(input, input.rawPrompt(), payload ->
+                assertThat(payload.at("/taskScope/actions/0/evidence/0/quote").asText()).isEqualTo(input.rawPrompt()));
+    }
+
+    @Test
     void groundedStepsKeepsUsefulDetailsInTheBodyWithoutRequiringAReport() throws Exception {
         var input = input("工作台的待审核提醒切到新工单列表。")
                 .withStrategyVersion(NaturalPromptExecutionDetailsInstructions.GROUNDED_STEPS_VERSION);
