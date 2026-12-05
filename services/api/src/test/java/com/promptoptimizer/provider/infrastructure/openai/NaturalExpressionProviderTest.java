@@ -119,6 +119,128 @@ class NaturalExpressionProviderTest {
     }
 
     @Test
+    void objectBoundaryRepairsWrongCountsInPreparationAndBodyWithTheActualAnswerIntact() throws Exception {
+        String version = NaturalPromptExecutionDetailsInstructions.OBJECT_BOUNDARY_VERSION;
+        var material = new FileSnippet("prototype.html", "html",
+                "<button id=\"tab-export\" role=\"tab\" aria-controls=\"view-export\">报告与导出</button>",
+                "", false, MaterialPurpose.FACT_REFERENCE);
+        var context = new ContextSnapshot("", List.of(), List.of(), List.of(), List.of(material),
+                List.of(), List.of(), "fixture");
+        String raw = "请按 prototype.html 中的报告与导出Tab页完善对应页签。";
+        String wrong = "完善「报告」与「导出」两个 Tab 页。";
+        String fixed = "完善「报告与导出」页签，核对页内的报告展示与 Excel 导出。";
+        for (var answers : List.of(List.<PlanAnswer>of(), List.of(new PlanAnswer("format", "导出格式是什么？", "使用 Excel")))) {
+            var input = new NaturalPromptInput(raw, context, answers, List.of(), List.of(), null).withStrategyVersion(version);
+            var builder = RestClient.builder();
+            var server = MockRestServiceServer.bindTo(builder).build();
+            var wrongPreparation = scope(input);
+            ((ObjectNode) wrongPreparation.at("/actions/0")).put("text", wrong);
+            expect(server, wrongPreparation, input, NaturalPromptExecutionDetailsInstructions.OBJECT_BOUNDARY_PREPARE);
+            expectRepair(server, scope(input), "actions[0].text");
+            expect(server, enhancement(input, wrong), input, NaturalPromptInstructions.enhancementInstruction(version), payload -> {
+                assertThat(payload.at("/taskScope/actions/0").has("text")).isFalse();
+                assertThat(payload.at("/context/fileSnippets/0/content").asText()).contains("报告与导出");
+            });
+            expectRepair(server, enhancement(input, fixed), "optimizedPrompt");
+            var draft = provider(builder.build()).enhance(input, result -> {
+                var task = result.taskUnderstanding().resolve(input);
+                task.review().validateEnhancement(task, result.optimizedPrompt());
+                return result;
+            });
+            assertThat(draft.optimizedPrompt()).isEqualTo(fixed);
+            server.verify();
+        }
+    }
+
+    @Test
+    void objectBoundaryRepairsAPlanQuestionThatPresupposesTwoObjects() throws Exception {
+        var input = input("修订题为「通知、送达及生效」的一条条款。")
+                .withStrategyVersion(NaturalPromptExecutionDetailsInstructions.OBJECT_BOUNDARY_VERSION);
+        var builder = RestClient.builder();
+        var server = MockRestServiceServer.bindTo(builder).build();
+        expect(server, scope(input), input, NaturalPromptExecutionDetailsInstructions.OBJECT_BOUNDARY_PREPARE);
+        var plan = enhancement(input, input.rawPrompt()).put("summary", "依据条款标题确认范围");
+        plan.remove(List.of("optimizedPrompt", "framework"));
+        var task = (ObjectNode) plan.path("task");
+        task.remove(List.of("additions", "openDecisions"));
+        task.putArray("unaskedDecisions");
+        task.path("requirements").forEach(item -> ((ObjectNode) item).remove("bodyQuotes"));
+        var wrong = plan.deepCopy();
+        var question = wrong.putArray("questions").addObject().put("id", "order")
+                .put("question", "「通知、送达」及「生效」两条条款先改哪条？")
+                .put("hint", "确认先后").put("type", "FREE_TEXT").put("allowCustomAnswer", true);
+        question.putArray("options");
+        question.putArray("examples");
+        question.putArray("decisionBasis").addObject().put("issue", "修订次序").put("kind", "USER_INFORMATION")
+                .put("whyAsk", "需要用户明确次序").put("answerDifference", "改变处理顺序");
+        expect(server, wrong, input, NaturalPromptInstructions.planningInstruction(input.strategyVersion()));
+        plan.putArray("questions");
+        expectRepair(server, plan, "questions[0].question");
+        assertThat(provider(builder.build()).plan(input, result -> result).questions()).isEmpty();
+        server.verify();
+    }
+
+    @ParameterizedTest
+    @ValueSource(booleans = {true, false})
+    void objectBoundaryRepairsMissingAdditionCoverageWithoutInventingAQuote(boolean textAlreadyInBody) throws Exception {
+        String version = NaturalPromptExecutionDetailsInstructions.OBJECT_BOUNDARY_VERSION;
+        var input = input("把工作台待审核提醒切换到新工单列表。").withStrategyVersion(version);
+        String addition = "点击提醒后，新列表只显示待审核工单。";
+        String body = input.rawPrompt() + addition;
+        var first = enhancement(input, textAlreadyInBody ? body : input.rawPrompt());
+        ((ObjectNode) first.get("task")).withArray("additions").addObject()
+                .put("text", addition).put("gap", "跳转后的结果筛选未写清").put("benefit", "避免打开全部工单");
+        var builder = RestClient.builder();
+        var server = MockRestServiceServer.bindTo(builder).build();
+        expect(server, scope(input), input, NaturalPromptExecutionDetailsInstructions.OBJECT_BOUNDARY_PREPARE);
+        expect(server, first, input, NaturalPromptInstructions.enhancementInstruction(version));
+        if (!textAlreadyInBody) {
+            var fixed = first.deepCopy().put("optimizedPrompt", body);
+            ((ObjectNode) fixed.at("/task/additions/0")).putArray("bodyQuotes").add(addition);
+            expectRepair(server, fixed, "task.additions[0].bodyQuotes", "补充项的 bodyQuotes 必须为非空数组");
+        }
+        var draft = provider(builder.build()).enhance(input, value -> value);
+        assertThat(draft.optimizedPrompt()).isEqualTo(body);
+        assertThat(draft.taskUnderstanding().review().additionCoverage().getFirst().quotes()).containsExactly(addition);
+        server.verify();
+    }
+
+    @ParameterizedTest
+    @ValueSource(booleans = {true, false})
+    void objectBoundaryPreservesFirstDraftOnlyForIdenticalRootCopies(boolean identical) throws Exception {
+        String version = NaturalPromptExecutionDetailsInstructions.OBJECT_BOUNDARY_VERSION;
+        var input = input("点击待审核提醒后，只打开待审核工单。").withStrategyVersion(version);
+        var first = enhancement(input, input.rawPrompt());
+        first.set("additions", first.at("/task/additions").deepCopy());
+        first.set("openDecisions", first.at("/task/openDecisions").deepCopy());
+        if (!identical) first.withArray("additions").addObject().put("text", "两份数组内容不同");
+        var builder = RestClient.builder();
+        var server = MockRestServiceServer.bindTo(builder).build();
+        expect(server, scope(input), input, NaturalPromptExecutionDetailsInstructions.OBJECT_BOUNDARY_PREPARE);
+        expect(server, first, input, NaturalPromptInstructions.enhancementInstruction(version));
+        if (!identical) {
+            expectRepair(server, enhancement(input, input.rawPrompt()), "response", "响应包含当前阶段契约之外的字段");
+        }
+        assertThat(provider(builder.build()).enhance(input, value -> value).optimizedPrompt()).isEqualTo(input.rawPrompt());
+        server.verify();
+    }
+
+    /** 现有的同阶段重试应修正文或问题，继续接收完整输入。 */
+    private void expectRepair(MockRestServiceServer server, JsonNode response, String field) throws Exception {
+        expectRepair(server, response, field, "修正对象数量冲突");
+    }
+
+    private void expectRepair(MockRestServiceServer server, JsonNode response, String field, String message) throws Exception {
+        String envelope = json.writeValueAsString(Map.of("choices", List.of(Map.of("finish_reason", "stop",
+                "message", Map.of("content", json.writeValueAsString(response))))));
+        server.expect(requestTo(URL)).andExpect(request -> {
+            var sent = json.readTree(((MockClientHttpRequest) request).getBodyAsString());
+            assertThat(sent.at("/messages/0/content").asText()).contains("修复位置 " + field, message);
+            assertThat(sent.at("/messages/1/content").asText()).contains("rawPrompt", "actualAnswers");
+        }).andRespond(withSuccess(envelope, MediaType.APPLICATION_JSON));
+    }
+
+    @Test
     void groundedStepsKeepsUsefulDetailsInTheBodyWithoutRequiringAReport() throws Exception {
         var input = input("工作台的待审核提醒切到新工单列表。")
                 .withStrategyVersion(NaturalPromptExecutionDetailsInstructions.GROUNDED_STEPS_VERSION);

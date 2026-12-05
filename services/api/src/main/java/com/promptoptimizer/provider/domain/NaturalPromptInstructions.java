@@ -68,6 +68,7 @@ public final class NaturalPromptInstructions {
             case NaturalPromptExecutionDetailsInstructions.SELECTIVE_COMPLETION_VERSION -> NaturalPromptExecutionDetailsInstructions.SELECTIVE_COMPLETION_ENHANCE;
             case NaturalPromptExecutionDetailsInstructions.GROUNDED_STEPS_VERSION -> NaturalPromptExecutionDetailsInstructions.GROUNDED_STEPS_ENHANCE;
             case NaturalPromptExecutionDetailsInstructions.PRACTICAL_DETAILS_VERSION -> NaturalPromptExecutionDetailsInstructions.PRACTICAL_DETAILS_ENHANCE;
+            case NaturalPromptExecutionDetailsInstructions.OBJECT_BOUNDARY_VERSION -> NaturalPromptExecutionDetailsInstructions.OBJECT_BOUNDARY_ENHANCE;
             case NaturalPromptProjectTaskInstructions.VERSION -> NaturalPromptProjectTaskInstructions.ENHANCE;
             case NaturalPromptProjectTaskInstructions.EVIDENCE_VERSION -> NaturalPromptProjectTaskInstructions.EVIDENCE_ENHANCE;
             case NaturalPromptInternalDesignInstructions.VERSION -> NaturalPromptInternalDesignInstructions.ENHANCE;
@@ -154,6 +155,7 @@ public final class NaturalPromptInstructions {
                     -> NaturalPromptMaterialHandoffInstructions.PLAN;
             case NaturalPromptExecutionDetailsInstructions.ORGANIZATION_VERSION,
                     NaturalPromptExecutionDetailsInstructions.DECISION_SCOPE_VERSION -> NaturalPromptExecutionDetailsInstructions.ORGANIZATION_PLAN;
+            case NaturalPromptExecutionDetailsInstructions.OBJECT_BOUNDARY_VERSION -> NaturalPromptExecutionDetailsInstructions.OBJECT_BOUNDARY_PLAN;
             case NaturalPromptInternalDesignInstructions.VERSION -> NaturalPromptPlanContextInstructions.PLAN;
             case NaturalPromptSimplifiedInstructions.VERSION -> NaturalPromptSimplifiedInstructions.PLAN;
             case NaturalPromptContextualRewriteInstructions.VERSION -> NaturalPromptContextualRewriteInstructions.PLAN;

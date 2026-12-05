@@ -130,7 +130,7 @@ public class NaturalEnhancementService {
     /** 已登录时由服务器决定策略，账号试用只覆盖当前请求的自然链路。 */
     private String strategyFor(ActorIdentity authenticated) {
         return adminPreview.test(authenticated)
-                ? NaturalPromptExecutionDetailsInstructions.PRACTICAL_DETAILS_VERSION : settings.strategyVersion();
+                ? NaturalPromptExecutionDetailsInstructions.OBJECT_BOUNDARY_VERSION : settings.strategyVersion();
     }
 
     /** 首次增强与定向修改复用资料过滤、权限、来源及组装前后检查。 */

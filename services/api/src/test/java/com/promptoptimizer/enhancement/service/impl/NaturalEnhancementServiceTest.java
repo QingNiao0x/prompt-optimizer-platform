@@ -81,16 +81,16 @@ class NaturalEnhancementServiceTest {
                 catalog, provider, settings, preview);
         String raw = "写一封邮件";
         var direct = request(raw, null, List.of(), "fixture:model");
-        assertThat(service.optimize(direct).chainVersion()).isEqualTo("execution-details-v8");
+        assertThat(service.optimize(direct).chainVersion()).isEqualTo("execution-details-v9");
 
         provider.questions = List.of(new PlanQuestion("audience", "发给谁？", "影响称呼",
                 PlanQuestionType.FREE_TEXT, List.of(), List.of(), true));
         var plan = service.plan(new OptimizationPlanRequest(raw, "", List.of(), null, "fixture:model"));
-        assertThat(provider.last.strategyVersion()).isEqualTo("execution-details-v8");
+        assertThat(provider.last.strategyVersion()).isEqualTo("execution-details-v9");
         var answer = new PlanAnswer("audience", "发给谁？", "本组同事");
         var planned = request(raw, new PlanConfirmation(plan.planId(), null, List.of(answer)), List.of(), "fixture:model");
         assertThat(service.optimize(planned).confirmedPlanAnswers()).containsExactly(answer);
-        assertThat(provider.last.strategyVersion()).isEqualTo("execution-details-v8");
+        assertThat(provider.last.strategyVersion()).isEqualTo("execution-details-v9");
         assertThat(service.optimizeTrial(direct).chainVersion()).isEqualTo("execution-details-v3");
         assertThat(service.optimize(direct, "31").chainVersion()).isEqualTo("31");
 

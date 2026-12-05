@@ -53,7 +53,7 @@ public final class NaturalPromptPhasePayloads {
         }
     }
 
-    /** 拟议补充的语义依据与交付位置；缺口、收益、引文均必须来自模型实际响应。 */
+    /** 拟议补充的依据与交付位置。引用须来自实际正文片段。 */
     public record CoveredAddition(String text, String gap, String benefit, List<String> bodyQuotes) {
         public CoveredAddition { bodyQuotes = copy(bodyQuotes); }
     }
@@ -76,8 +76,8 @@ public final class NaturalPromptPhasePayloads {
             openDecisions = copy(openDecisions);
         }
 
-        /** 仅由所在位置产生下标，不能用原文补写模型缺失的正文锚点。 */
-        private NaturalTaskUnderstanding toUnderstanding(NaturalPromptInput input) {
+        /** 仅由位置产生下标。试用版可用首稿正文中的完全相同文字绑定漏填的补充引文。 */
+        private NaturalTaskUnderstanding toUnderstanding(NaturalPromptInput input, String body) {
             var required = list(requirements, 256);
             var added = list(additions, 256);
             var pending = list(openDecisions, 64);
@@ -87,7 +87,19 @@ public final class NaturalPromptPhasePayloads {
                 requirementCoverage.add(new NaturalTaskReview.Coverage(i, list(required.get(i).bodyQuotes(), 16)));
             }
             for (int i = 0; i < added.size(); i++) {
-                additionCoverage.add(new NaturalTaskReview.Coverage(i, list(added.get(i).bodyQuotes(), 16)));
+                var addition = added.get(i);
+                var quotes = addition.bodyQuotes();
+                if (NaturalPromptExecutionDetailsInstructions.OBJECT_BOUNDARY_VERSION.equals(input.strategyVersion())
+                        && (quotes == null || quotes.isEmpty())) {
+                    String text = addition.text();
+                    if (text == null || text.isBlank() || text.lines().count() != 1 || !body.contains(text)) {
+                        throw new ProviderResponseValidationException(
+                                ProviderResponseValidationException.Reason.ADDITION_COVERAGE_MISSING,
+                                "task.additions[" + i + "].bodyQuotes");
+                    }
+                    quotes = List.of(text);
+                }
+                additionCoverage.add(new NaturalTaskReview.Coverage(i, list(quotes, 16)));
             }
             return new NaturalTaskUnderstanding(goal, deliverable,
                     required.stream().map(CoveredRequirement::toRequirement).toList(),
@@ -105,7 +117,7 @@ public final class NaturalPromptPhasePayloads {
             if (task == null) throw invalid("自然增强缺少阶段任务记录");
             requiredContent(optimizedPrompt);
             String body = optimizedPrompt.strip();
-            NaturalTaskUnderstanding understanding = task.toUnderstanding(input);
+            NaturalTaskUnderstanding understanding = task.toUnderstanding(input, body);
             understanding.review().validateEnhancement(understanding, body);
             return new NaturalPromptDraft(body, resolveFramework(framework, input.strategyVersion()), metadata, understanding);
         }

@@ -28,6 +28,18 @@ public final class NaturalPromptExecutionDetailsInstructions {
     public static final String GROUNDED_STEPS_VERSION = "execution-details-v7";
     /** 用可观察的执行后果选择补充，只在显式对照中启用。 */
     public static final String PRACTICAL_DETAILS_VERSION = "execution-details-v8";
+    /** 管理员试用的对象边界修复。以 v8 为底稿，既有历史仍按原版本分发。 */
+    public static final String OBJECT_BOUNDARY_VERSION = "execution-details-v9";
+    /** 准备、提问及正文用同一原则判断名称、数量和所属关系。 */
+    private static final String OBJECT_BOUNDARY = """
+            先根据原始委托、实际题答和适用材料确定对象的完整名称、数量及所属关系。标题、控件标签、配置条目或明确的命名可界定一个对象，即使原文没加引号。连接词和顿号本身不能证明有多个对象。
+            保留完整名称和材料对应关系。同一对象包含的多个功能可以分别说明；原文或材料明确给出多个独立对象时，保留各自名称。只给了资料路径时，沿用原称并让执行者按该名称查找，不猜测结构。
+            对象边界已有依据时直接继续，不把查阅材料能解决的事变成提问。只有证据不足或冲突、且需要用户决定并会改变当前范围时才确认。实际题答只更新其明确回答的事项，格式、顺序等选择不授权拆分或合并对象。
+            """;
+    public static final String OBJECT_BOUNDARY_PREPARE = OBJECT_BOUNDARY + """
+            材料若只适用于某个区域或步骤，只给当前动作选取真正适用的事实。原句同时描述范围内外的内容时，引用能单独支撑有效部分的连续片段。
+            """ + NaturalPromptMaterialHandoffInstructions.PREPARE;
+    public static final String OBJECT_BOUNDARY_PLAN = OBJECT_BOUNDARY + NaturalPromptMaterialHandoffInstructions.PLAN;
     public static final String ENHANCE = enhancement();
     public static final String CURRENT_TASK_ENHANCE = currentTaskEnhancement();
     public static final String DELIVERY_BOUNDARY_ENHANCE = replaceOnce(CURRENT_TASK_ENHANCE,
@@ -49,6 +61,14 @@ public final class NaturalPromptExecutionDetailsInstructions {
                     沿用户已要求的动作走到结果，优先补能让执行者少猜、让结果少出错的细节：把材料中已经可确定的后果、动作间需要传递的条件、确实要核对的前置关系写进对应要求。资料只适用于某个局部时，逐项核对哪些内容属于该局部，资料里其他内容不随之纳入。
                     原任务内获委托的普通设计可以给出可采用的做法，执行者能查清的写成局部核查。已有信息足够得出的结论直接表达，用户保留的决定只在相关条件中标注。需求已经可直接执行时保留有效原句；避免因缺少汇报方式、栏目名称或通用验收而另加成果。
                     """);
+    public static final String OBJECT_BOUNDARY_ENHANCE = replaceOnce(PRACTICAL_DETAILS_ENHANCE,
+            "逐个对象保留其适用材料、条件和例外。",
+            OBJECT_BOUNDARY + """
+                    需要切换入口、跳转目标或数据来源时，对照已有入口的用途。把会决定落点结果的状态和筛选写到该入口的具体操作中。面向某一状态的提醒，点击后应直接进入保留该状态筛选的结果；参数名和实现细节根据现有材料核对。
+                    指定整体材料和局部材料时，先写整体依据，再指出局部材料具体用在哪一处、用哪些内容。未落在指定区域内的局部材料组件仍按整体依据处理，不随相邻内容一起移入。
+                    用户明确指定界面区域的相对位置时，把验收写成实际渲染的关系。若指定某区域位于另一模块下方，在项目支持的页面宽度下都核对它是否另起一行位于下方，避免宽屏网格把两个区域排在同一行。
+                    每条补充先写入 optimizedPrompt，再填写对应 additions 条目的 bodyQuotes。bodyQuotes 用正文中逐字存在的单行片段。
+                    """ + "逐个对象保留其适用材料、条件和例外。");
     private static final String ORGANIZED_BODY = replaceOnce(DELIVERY_BOUNDARY_ENHANCE,
             "依据完整原始要求、适用上下文和实际题答，正文先写本轮要做什么、交付什么、有哪些明确边界，再写长期目标和背景细节。",
             "使用完整原始要求、适用上下文和实际题答。\n" + PromptContentOrganization.GUIDANCE);
@@ -111,7 +131,8 @@ public final class NaturalPromptExecutionDetailsInstructions {
     public static boolean checksPromptDelivery(String version) {
         return DELIVERY_BOUNDARY_VERSION.equals(version) || ORGANIZATION_VERSION.equals(version)
                 || DECISION_SCOPE_VERSION.equals(version) || SELECTIVE_COMPLETION_VERSION.equals(version)
-                || GROUNDED_STEPS_VERSION.equals(version) || PRACTICAL_DETAILS_VERSION.equals(version);
+                || GROUNDED_STEPS_VERSION.equals(version) || PRACTICAL_DETAILS_VERSION.equals(version)
+                || OBJECT_BOUNDARY_VERSION.equals(version);
     }
 
     /** 替换v6对应的正文指导，响应协议、来源引文和范围校验继续复用。 */

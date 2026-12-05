@@ -42,6 +42,22 @@ class NaturalEnhancementAdminPreviewTest {
     }
 
     @Test
+    void mainlandMobileMatchesThePhoneIdentityBeforeTheNumericUsername() {
+        var preview = preview("15553471630");
+        var phone = UserIdentityKey.phone("+8615553471630");
+        var identity = new UserIdentityEntity();
+        identity.setUserId(primary.userId());
+        identity.setStatus(UserIdentityStatus.ACTIVE);
+        when(identities.selectByLoginKey(phone.type(), phone.issuer(), phone.normalizedIdentifier())).thenReturn(identity);
+        when(admins.isActivePlatformAdmin(primary.userId())).thenReturn(true);
+
+        assertThat(preview.appliesTo(primary)).isTrue();
+        verify(identities).selectByLoginKey(phone.type(), phone.issuer(), phone.normalizedIdentifier());
+        verify(identities, never()).selectByLoginKey(UserIdentityKey.username("15553471630").type(),
+                UserIdentityKey.username("15553471630").issuer(), "15553471630");
+    }
+
+    @Test
     void blankConfigurationAvoidsIdentityLookup() {
         assertThat(preview("").appliesTo(primary)).isFalse();
         verifyNoInteractions(identities, admins);

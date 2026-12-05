@@ -450,6 +450,9 @@ public class OpenAiCompatibleNaturalPromptProvider implements NaturalPromptProvi
 
     /** 先选择各版本独有的准备指导，再复用协议族的通用指导，确保历史按原版本重放。 */
     private static String scopeInstruction(String version) {
+        if (NaturalPromptExecutionDetailsInstructions.OBJECT_BOUNDARY_VERSION.equals(version)) {
+            return NaturalPromptExecutionDetailsInstructions.OBJECT_BOUNDARY_PREPARE;
+        }
         if (NaturalPromptProjectTaskInstructions.supports(version)) return NaturalPromptProjectTaskInstructions.PREPARE;
         if (NaturalPromptExpressionInstructions.VERSION.equals(version)) return NaturalPromptExpressionInstructions.PREPARE;
         if (NaturalPromptPlanContextInstructions.usesProtocol(version)) return NaturalPromptPlanContextInstructions.PREPARE;
@@ -468,7 +471,14 @@ public class OpenAiCompatibleNaturalPromptProvider implements NaturalPromptProvi
             try {
                 if (NaturalPromptPlanContextInstructions.usesProtocol(input.strategyVersion())) {
                     NaturalTaskScopeSources sources = scopeSourcesReader.readValue(body);
-                    return new ScopePreparation(sources.toScope(input), metadata);
+                    var scope = sources.toScope(input);
+                    if (NaturalPromptExecutionDetailsInstructions.OBJECT_BOUNDARY_VERSION.equals(input.strategyVersion())) {
+                        for (int index = 0; index < scope.actions().size(); index++) {
+                            NaturalObjectBoundaryGuard.validate(input, scope.actions().get(index).text(), "actions[" + index + "].text");
+                        }
+                        NaturalObjectBoundaryGuard.validate(input, scope.response().description(), "response.description");
+                    }
+                    return new ScopePreparation(scope, metadata);
                 }
                 NaturalTaskScope scope = scopeReader.readValue(body);
                 return new ScopePreparation((NaturalPromptRoutingRepairInstructions.ADVISORY_TIMING_VERSION.equals(input.strategyVersion())
@@ -674,7 +684,9 @@ public class OpenAiCompatibleNaturalPromptProvider implements NaturalPromptProvi
                     ? diagnosticEnhancementReader : enhancementPhaseReader;
             NaturalPromptPhasePayloads.Enhancement payload = reader.readValue(
                     NaturalPromptBalancedInstructions.VERSION.equals(input.strategyVersion())
-                            ? NaturalPromptDiagnosticProjection.normalize(body) : body);
+                            ? NaturalPromptDiagnosticProjection.normalize(body)
+                            : NaturalPromptExecutionDetailsInstructions.OBJECT_BOUNDARY_VERSION.equals(input.strategyVersion())
+                                    ? removeIdenticalRootTaskFields(body) : body);
             if (NaturalPromptPlanContextInstructions.usesProtocol(input.strategyVersion())) {
                 if (payload.optimizedPrompt() == null || payload.optimizedPrompt().isBlank()) {
                     throw NaturalPromptJsonFailure.missing("optimizedPrompt");
@@ -682,6 +694,7 @@ public class OpenAiCompatibleNaturalPromptProvider implements NaturalPromptProvi
                 if (payload.task() == null) throw NaturalPromptJsonFailure.missing("task");
             }
             var draft = payload.toDraft(input, metadata);
+            NaturalObjectBoundaryGuard.validate(input, draft.optimizedPrompt(), "optimizedPrompt");
             // v6工程采用与候选均核对目标归属；材料提供细节，用户任务和实际回答提供授权。
             if (NaturalPromptBalancedInstructions.VERSION.equals(input.strategyVersion())
                     || NaturalPromptMaterialHandoffInstructions.usesMaterialHandoff(input.strategyVersion())) {
@@ -695,6 +708,20 @@ public class OpenAiCompatibleNaturalPromptProvider implements NaturalPromptProvi
             }
             throw invalid("自然增强阶段协议无效");
         }
+    }
+
+    /** V9偶尔在根级重复两个任务数组。只移除与任务内完全相同的副本，保留冲突和未知字段给严格读取器。 */
+    private JsonNode removeIdenticalRootTaskFields(JsonNode body) {
+        if (!(body instanceof com.fasterxml.jackson.databind.node.ObjectNode object) || !body.path("task").isObject()) return body;
+        com.fasterxml.jackson.databind.node.ObjectNode cleaned = null;
+        for (String field : List.of("additions", "openDecisions")) {
+            JsonNode duplicate = object.get(field);
+            if (duplicate != null && duplicate.isArray() && duplicate.equals(body.path("task").get(field))) {
+                if (cleaned == null) cleaned = object.deepCopy();
+                cleaned.remove(field);
+            }
+        }
+        return cleaned == null ? body : cleaned;
     }
 
     /** Plan的依据与题目就地绑定；注册、实际回答确认与历史保存仍由现有应用服务负责。 */
@@ -711,7 +738,23 @@ public class OpenAiCompatibleNaturalPromptProvider implements NaturalPromptProvi
                 if (payload.task() == null) throw NaturalPromptJsonFailure.missing("task");
                 if (payload.questions() == null) throw NaturalPromptJsonFailure.missing("questions");
             }
-            return payload.toResponse(input, metadata);
+            var response = payload.toResponse(input, metadata);
+            if (NaturalPromptExecutionDetailsInstructions.OBJECT_BOUNDARY_VERSION.equals(input.strategyVersion())) {
+                NaturalObjectBoundaryGuard.validate(input, response.summary(), "summary");
+                for (int index = 0; index < response.questions().size(); index++) {
+                    var question = response.questions().get(index);
+                    String field = "questions[" + index + "]";
+                    NaturalObjectBoundaryGuard.validate(input, question.question(), field + ".question");
+                    NaturalObjectBoundaryGuard.validate(input, question.hint(), field + ".hint");
+                    for (int optionIndex = 0; optionIndex < question.options().size(); optionIndex++) {
+                        var option = question.options().get(optionIndex);
+                        String optionField = field + ".options[" + optionIndex + "]";
+                        NaturalObjectBoundaryGuard.validate(input, option.label(), optionField + ".label");
+                        NaturalObjectBoundaryGuard.validate(input, option.answer(), optionField + ".answer");
+                    }
+                }
+            }
+            return response;
         } catch (IOException | IllegalArgumentException failure) {
             if (NaturalPromptPlanContextInstructions.usesProtocol(input.strategyVersion())
                     && failure instanceof com.fasterxml.jackson.databind.JsonMappingException mapping) {
@@ -815,7 +858,8 @@ public class OpenAiCompatibleNaturalPromptProvider implements NaturalPromptProvi
                         .map(com.promptoptimizer.enhancement.dto.PlanAnswer::questionId).toList()));
             }
             if (scope != null && payload instanceof com.fasterxml.jackson.databind.node.ObjectNode scoped) {
-                if (NaturalPromptExecutionDetailsInstructions.DECISION_SCOPE_VERSION.equals(input.strategyVersion())) {
+                if (NaturalPromptExecutionDetailsInstructions.DECISION_SCOPE_VERSION.equals(input.strategyVersion())
+                        || NaturalPromptExecutionDetailsInstructions.OBJECT_BOUNDARY_VERSION.equals(input.strategyVersion())) {
                     // 准备模型对动作及条件的转述可能已替用户作决定。交给下一阶段的是原有引文索引；
                     // 原文、实际题答和适用材料仍在同一请求内，完整范围记录只用于后台核验。
                     var index = scoped.putObject("taskScope");
@@ -968,7 +1012,10 @@ public class OpenAiCompatibleNaturalPromptProvider implements NaturalPromptProvi
                             && failure instanceof com.promptoptimizer.provider.domain.ProviderResponseValidationException diagnostic) {
                         repairHint = "\n修复位置 " + diagnostic.getField() + "。" + NaturalPromptJsonFailure.repairInstruction(diagnostic);
                     }
-                    if (retry && metadataOnlyRepair) {
+                    // 对象数量写错时必须修正当前阶段内容，固定正文的元数据补正无法解决。
+                    if (retry && metadataOnlyRepair && !(failure instanceof ProviderResponseValidationException diagnostic
+                            && (diagnostic.getReason() == ProviderResponseValidationException.Reason.OBJECT_BOUNDARY_CONFLICT
+                            || diagnostic.getReason() == ProviderResponseValidationException.Reason.ADDITION_COVERAGE_MISSING))) {
                         metadataRepair = NaturalPromptMetadataRepair.inspect(payload, parsedCandidate, input).orElse(null);
                         if (metadataRepair != null
                                 && failure instanceof com.promptoptimizer.provider.domain.ProviderResponseValidationException diagnostic
