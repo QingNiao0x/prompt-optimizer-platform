@@ -107,32 +107,6 @@ class NaturalBalancedProviderTest {
         }
     }
 
-    @Test
-    void frozenRealCandidateResponsesPassFinalAuthorityAndCoverageChecks() throws Exception {
-        var mapper = new ObjectMapper().findAndRegisterModules().disable(DeserializationFeature.FAIL_ON_UNKNOWN_PROPERTIES);
-        var properties = new OpenAiCompatibleProperties();
-        var provider = new OpenAiCompatibleNaturalPromptProvider(RestClient.create(), mapper, properties, (PlatformModelCatalog)null);
-        var method = OpenAiCompatibleNaturalPromptProvider.class.getDeclaredMethod("readEnhancementPhase", JsonNode.class, NaturalPromptInput.class,
-                com.promptoptimizer.enhancement.domain.ProviderMetadata.class);
-        method.setAccessible(true);
-        int count = 0;
-        try (var files = java.nio.file.Files.list(java.nio.file.Path.of("../../docs/testing/evidence/natural-balanced-2026-11-11"))) {
-            for (var file : files.filter(path -> path.getFileName().toString().matches("call-\\d{3}\\.json")).sorted().toList()) {
-                var trace = mapper.readTree(file.toFile());
-                String user = trace.at("/request/messages/1/content").asText();
-                if (!user.contains("taskScope")) continue;
-                ObjectNode data = (ObjectNode)mapper.readTree(user.substring(user.indexOf('{')));
-                if (!NaturalPromptBalancedInstructions.VERSION.equals(data.path("strategyVersion").asText())) continue;
-                data.remove(List.of("taskSources", "taskScope", "inputBoundary", "planProgress"));
-                var input = mapper.treeToValue(data, NaturalPromptInput.class);
-                var body = mapper.readTree(trace.at("/response/choices/0/message/content").asText());
-                assertThat(method.invoke(provider, body, input, new com.promptoptimizer.enhancement.domain.ProviderMetadata("fixture", "fixture", false))).isNotNull();
-                count++;
-            }
-        }
-        assertThat(count).isEqualTo(5);
-    }
-
     private ObjectNode body() {
         var node = json.createObjectNode().put("optimizedPrompt", RAW);
         var task = node.putObject("task").put("goal", "解释缓存失效").put("deliverable", "解释");

@@ -21,7 +21,7 @@ test(`长路径${scenario.unique ? '不同词' : '共享词'}全文词表完整�
       for (let start = 0; start < count; start += 100) {
         const chunks: Chunk[] = Array.from({ length: 100 }, (_, offset) => {
           const i = start + offset;
-          const path = `docs/testing/evidence/research-professional-platform-acceptance-2026-10-30/deepseek/${String(i).padStart(4, '0')}-output-body.json`;
+          const path = `fixtures/storage-capacity/${String(i).padStart(4, '0')}-output-body.json`;
           return { id: `${projectId}\0${path}\0${i}`, projectId, path, chunkIndex: i,
             language: 'text', priority: 10, symbols: [], imports: [],
             searchTerms: [...Array.from({ length: 1000 }, (_, j) => `${projectId}:检索内容字段${unique ? `${i}_` : ''}${j}`), `${projectId}:tail_${i}`],

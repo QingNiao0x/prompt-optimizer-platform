@@ -56,19 +56,6 @@ class StructuredAssemblyQualityTest {
         assertThat(legacy.get(PromptSectionType.OUTPUT).content()).isEqualTo(RULE);
     }
 
-    @Test
-    void actual470ProjectionRetainsSavedRequirementsWithoutAddingGenericAcceptance() throws Exception {
-        var json = new com.fasterxml.jackson.databind.ObjectMapper();
-        var path = java.nio.file.Path.of("../../docs/testing/evidence/me02-candidate43-concise-output-2026-10-19/cases/AI-USAGE/STRUCTURED/assembled-result.json");
-        var saved = json.readTree(path.toFile());
-        var original = new OptimizationResult(saved.path("optimizedPrompt").asText(),
-                json.readerForListOf(PromptSection.class).readValue(saved.path("sections")), CONTEXT,
-                List.of(), List.of(), TemplateCode.GENERAL, new ProviderMetadata("offline", "actual-470", true), 1);
-        var projected = PromptDocument.structured(original);
-        assertThat(projected.sections()).extracting(PromptSection::type).doesNotContain(PromptSectionType.ACCEPTANCE);
-        original.sections().forEach(section -> assertThat(projected.optimizedPrompt()).contains(section.content()));
-    }
-
     private OptimizationResult assemble(String output, PromptFormat format) {
         var sections = List.of(new PromptSection(PromptSectionType.BACKGROUND, "背景", ""),
                 new PromptSection(PromptSectionType.TASK, "任务", RAW + RULE),

@@ -3,7 +3,7 @@ import { readFile, writeFile } from 'node:fs/promises';
 import type { OptimizationRequest, OptimizationResult } from '../src/types/api';
 import { mockAuthentication } from './authFixture';
 import { openWorkbenchPane } from './workbenchPanes';
-import { loadSyntheticProject } from '../../../docs/testing/evidence/natural-context-rewrite-2026-10-27/synthetic-project.mjs';
+import { loadSyntheticProject } from './fixtures/natural-context-rewrite/synthetic-project.mjs';
 
 const recordId = '27000000-0000-4000-8000-000000000001';
 const body = '请修改重点记录模块 src/views/records 的新增和导入功能，使调查时间只能填写今天及以前的有效日历日期。检查 create.js、import.js 和共用 dateRules.js 中的现有校验，保持两条录入路径规则一致。沿用导入逐行反馈及部分成功行为，保留其他字段，检查昨天、今天、明天和非法日期。';
@@ -155,7 +155,7 @@ test('冻结后的内部新题通过同一真实项目索引定位导入文件�
   test.slow();
   const state = await setup(page);
   await selectSyntheticDirectory(page);
-  const newCase = JSON.parse(await readFile(new URL('../../../docs/testing/evidence/natural-context-rewrite-2026-10-27/internal-new-case.json', import.meta.url), 'utf8')) as { rawPrompt: string };
+  const newCase = JSON.parse(await readFile(new URL('./fixtures/natural-context-rewrite/internal-new-case.json', import.meta.url), 'utf8')) as { rawPrompt: string };
   await openWorkbenchPane(page, 'intent');
   await page.getByLabel('原始提示词', { exact: true }).fill(newCase.rawPrompt);
   await page.getByRole('button', { name: '直接增强提示词', exact: true }).click();

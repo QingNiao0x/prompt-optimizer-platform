@@ -9,7 +9,6 @@ import com.promptoptimizer.enhancement.dto.PlanAnswer;
 import com.promptoptimizer.provider.domain.*;
 import com.promptoptimizer.provider.service.PlatformModelCatalog;
 import java.net.URI;
-import java.nio.file.Path;
 import java.util.List;
 import java.util.Map;
 import org.junit.jupiter.api.BeforeEach;
@@ -47,23 +46,6 @@ class NaturalPlanContextProviderTest {
         properties.setApiKey("fixture");
         properties.setModel("fixture");
         provider = new OpenAiCompatibleNaturalPromptProvider(builder.build(), json, properties, (PlatformModelCatalog) null);
-    }
-
-    @Test
-    void savedFailureStillFailsInsteadOfSilentlyDroppingPlanFields() throws Exception {
-        var trace = json.readTree(Path.of("../../docs/testing/evidence/natural-feedback-delivery-2026-11-01/traces/0014.json").toFile());
-        String user = trace.path("request").path("messages").get(1).path("content").asText();
-        ObjectNode payload = (ObjectNode) json.readTree(user.substring(user.indexOf('{')));
-        payload.remove(List.of("taskSources", "taskScope", "inputBoundary"));
-        var input = json.treeToValue(payload, NaturalPromptInput.class);
-        var response = json.readTree(trace.path("response").path("choices").get(0).path("message").path("content").asText());
-        var task = json.treeToValue(response.path("taskUnderstanding"), NaturalTaskUnderstanding.class).resolve(input);
-        assertThat(task.review().planImpacts()).hasSize(2);
-        assertThatThrownBy(() -> task.review().validateEnhancement(task, response.path("optimizedPrompt").asText()))
-                .isInstanceOf(ProviderException.class);
-        var retry = json.readTree(Path.of("../../docs/testing/evidence/natural-feedback-delivery-2026-11-01/traces/0015.json").toFile());
-        assertThatThrownBy(() -> json.readTree(retry.path("response").path("choices").get(0).path("message").path("content").asText()))
-                .isInstanceOf(com.fasterxml.jackson.core.JsonProcessingException.class);
     }
 
     @Test
@@ -178,19 +160,6 @@ class NaturalPlanContextProviderTest {
         server.verify();
     }
 
-    @Test
-    void savedMaterialOnlyScopeStillRequiresOriginalDelegation() throws Exception {
-        var trace = json.readTree(Path.of("../../docs/testing/evidence/natural-simplification-feedback-2026-11-01/traces/0021.json").toFile());
-        String user = trace.path("request").path("messages").get(1).path("content").asText();
-        ObjectNode payload = (ObjectNode) json.readTree(user.substring(user.indexOf('{')));
-        payload.remove(List.of("taskSources", "taskScope", "inputBoundary"));
-        var input = json.treeToValue(payload, NaturalPromptInput.class);
-        var saved = json.readValue(trace.path("response").path("choices").get(0).path("message").path("content").asText(), NaturalTaskScope.class);
-        assertThatThrownBy(() -> saved.resolveAdvisory(input)).isInstanceOf(NaturalTaskScope.MissingUserAuthority.class);
-        assertThat(input.taskSources().stream().filter(source -> source.id().equals("context.customDescription")).findFirst().orElseThrow().kind())
-                .isEqualTo(NaturalTaskSource.Kind.PROJECT_CONTEXT);
-    }
-
     @ParameterizedTest
     @ValueSource(strings = {"missing", "context", "forged"})
     void missingOrFalseUserAuthorityIsNeverRepairedByAddingRawPromptAutomatically(String defect) throws Exception {
@@ -203,24 +172,6 @@ class NaturalPlanContextProviderTest {
         expect(prepared, input, true);
         assertThatThrownBy(() -> provider.enhance(input, result -> result)).isInstanceOf(ProviderException.class);
         server.verify();
-    }
-
-    @Test
-    void recordedRevisionFailuresIdentifyTheAssistantEntryWithoutAcceptingIt() throws Exception {
-        for (int number : List.of(1, 2)) {
-            var trace = json.readTree(Path.of("../../docs/testing/evidence/natural-daily-v4-2026-11-01/diagnostic/call-" + number + ".json").toFile());
-            String user = trace.path("request").path("messages").get(1).path("content").asText();
-            var payload = (ObjectNode)json.readTree(user.substring(user.indexOf('{')));
-            payload.remove(List.of("taskSources", "inputBoundary", "planProgress"));
-            var input = json.treeToValue(payload, NaturalPromptInput.class);
-            var recorded = json.readValue(trace.path("response").path("choices").get(0).path("message").path("content").asText(), NaturalTaskScopeSources.class);
-            assertThatThrownBy(() -> recorded.toScope(input))
-                    .isInstanceOfSatisfying(NaturalTaskScopeSources.InvalidUserEvidence.class, failure -> {
-                        assertThat(failure.field()).isEqualTo("actions[0].userEvidence[1].sourceId");
-                        assertThat(failure.repairInstruction()).contains("助手生成内容", "revision.previousPrompt", "即使复述用户原意")
-                                .doesNotContain("11月4日", "数据同步问题");
-                    });
-        }
     }
 
     @Test

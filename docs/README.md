@@ -39,7 +39,6 @@
 - [离线 IP 归属解析与部署](./development/离线IP归属解析与部署.md)
 - [前后端代码注释约定](./development/前后端代码注释约定.md)
 - [Docker 入门与本地环境](./development/Docker入门与本地环境.md)
-- [服务器搭建与项目部署教程](./服务器搭建与项目部署文档.md)
 
 ## 测试说明
 

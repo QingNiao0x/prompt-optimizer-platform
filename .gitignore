@@ -36,6 +36,16 @@ apps/web/test-results*/
 __pycache__/
 *.py[cod]
 
+# 本机启动、冒烟与验收脚本，只留在开发者本机，不纳入公开仓库。
+scripts/manage-backend-local.ps1
+scripts/start-backend-local.ps1
+scripts/local-smoke-test.ps1
+scripts/browser-window-diagnostic.mjs
+scripts/analytics/
+scripts/java/LocalAcceptance*.java
+scripts/java/BackendNioPreflight.java
+scripts/java/LocalMixedContextFixtureGenerator.java
+
 # Local environment and secrets
 # 审计原始事件包含用户/IP 元数据，只存于运行期持久卷，不提交到代码仓库。
 **/data/analytics-journal/
@@ -44,6 +54,10 @@ __pycache__/
 !.env.example
 *.pem
 *.key
+apps/web/.openai/
+
+# 评测证据、私密部署记录与本机验收映射不纳入公开仓库。
+docs/testing/evidence/
 
 # OS
 .DS_Store

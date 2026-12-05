@@ -12,8 +12,6 @@ import com.promptoptimizer.provider.domain.PlanningProviderResponse;
 import com.promptoptimizer.provider.domain.ProviderException;
 import com.promptoptimizer.provider.service.PlatformModelCatalog;
 import java.net.URI;
-import java.nio.file.Files;
-import java.nio.file.Path;
 import java.util.List;
 import java.util.Map;
 import org.junit.jupiter.api.BeforeEach;
@@ -85,44 +83,6 @@ class NaturalPreparationRoutingProviderTest {
 
         assertThat(draft.taskUnderstanding().goal()).isEqualTo("根据资料撰写总结");
         assertThat(draft.taskUnderstanding().deliverable()).isEqualTo("总结正文");
-        server.verify();
-    }
-
-    /** 保存的35真实错分直接回放，不重新请求模型来寻找一次相同故障。 */
-    @Test
-    void savedResearchMisclassificationStillReachesWritingAndPreservesAllFourAnalyses() throws Exception {
-        Path fixture = Path.of("docs/testing/evidence/natural-material-responsibility-2026-10-24/preparation-failure.json");
-        if (!Files.exists(fixture)) fixture = Path.of("../..").resolve(fixture).normalize();
-        JsonNode saved = json.readTree(Files.readString(fixture));
-        String raw = saved.path("rawPrompt").asText();
-        var input = input(raw);
-        var preparation = (ObjectNode) saved.path("preparation").path("taskScope").deepCopy();
-        assertThat(preparation.path("response").path("basis").asText()).isEqualTo("UNSPECIFIED");
-        expect(preparation, input, false);
-        String body = "请撰写2015—2025年某地区心脑血管疾病死亡率特征分析正文，包含长期趋势和季节性趋势、"
-                + "分性别/地区/人群/亚类比较、年度及性别YLL和YLL率、Arriaga分解。"
-                + "交代各项分析的方法、结果及相互联系；待确认事项集中说明，资料限制仅作用于依赖它的数值和结论。";
-        var generated = enhancement(input, body);
-        var task = (ObjectNode) generated.path("task");
-        task.put("goal", "撰写心脑血管疾病死亡率特征分析").put("deliverable", "分析报告正文");
-        var requirements = task.putArray("requirements");
-        String[] sources = {"时间序列的长期趋势和季节性趋势", "分性别\\地区\\分人群\\分亚类去进行比较",
-                "年度的\\性别的yll和yll率", "采用Arriaga分解方法去分析"};
-        String[] anchors = {"长期趋势和季节性趋势", "分性别/地区/人群/亚类比较", "年度及性别YLL和YLL率", "Arriaga分解"};
-        for (int i = 0; i < sources.length; i++) {
-            var requirement = requirements.addObject().put("text", anchors[i]);
-            requirement.putArray("dimensions").add("GOAL");
-            requirement.putArray("evidence").addObject().put("sourceId", "rawPrompt").put("quote", sources[i]);
-            requirement.putArray("bodyQuotes").add(anchors[i]);
-        }
-        expect(generated, input, true);
-
-        var draft = provider.enhance(input, this::checkDraft);
-
-        assertThat(draft.optimizedPrompt()).isEqualTo(body).isNotEqualTo(raw);
-        assertThat(draft.taskUnderstanding().deliverable()).isEqualTo("分析报告正文");
-        assertThat(draft.taskUnderstanding().requirements()).hasSize(4);
-        assertThat(draft.taskUnderstanding().additions()).hasSize(1);
         server.verify();
     }
 

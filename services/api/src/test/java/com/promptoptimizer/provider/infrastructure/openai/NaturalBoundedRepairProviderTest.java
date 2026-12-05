@@ -297,7 +297,7 @@ class NaturalBoundedRepairProviderTest {
         String configured = System.getProperty("natural.repair.export", "");
         if (configured.isBlank()) return;
         Path repository = Path.of("../..").toAbsolutePath().normalize();
-        Path allowed = repository.resolve("docs/testing/evidence/natural-useful-delivery-2026-10-28");
+        Path allowed = repository.resolve("tmp");
         Path output = Path.of(configured).toAbsolutePath().normalize();
         assertThat(output.startsWith(allowed)).isTrue();
         Files.createDirectories(output);
@@ -334,7 +334,7 @@ class NaturalBoundedRepairProviderTest {
         String configured = System.getProperty("natural.writer.export", "");
         if (configured.isBlank()) return;
         Path repository = Path.of("../..").toAbsolutePath().normalize();
-        Path allowed = repository.resolve("docs/testing/evidence/natural-useful-delivery-2026-10-28");
+        Path allowed = repository.resolve("tmp");
         Path output = Path.of(configured).toAbsolutePath().normalize();
         assertThat(output.startsWith(allowed)).isTrue();
         Files.createDirectories(output);

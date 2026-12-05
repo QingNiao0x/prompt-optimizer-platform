@@ -9,8 +9,6 @@ import com.promptoptimizer.enhancement.dto.PlanAnswer;
 import com.promptoptimizer.provider.domain.*;
 import com.promptoptimizer.provider.service.PlatformModelCatalog;
 import java.net.URI;
-import java.nio.file.Files;
-import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
@@ -38,14 +36,10 @@ class NaturalInternalDesignProviderTest {
     private static final String VERSION = "internal-design-v1";
     private static final String BASE = "core-repair-v4";
     private static final String ENDPOINT = "https://fixture.invalid/chat/completions";
-    private static final Path BASELINE = Path.of("../../docs/testing/evidence/natural-completion-boundary-2026-11-06/instructions");
     private final ObjectMapper json = new ObjectMapper();
 
     @Test
     void frozenV4StagesAndCandidatePlanKeepTheirOriginalBytes() throws Exception {
-        assertThat(NaturalPromptPlanContextInstructions.PREPARE).isEqualTo(Files.readString(BASELINE.resolve("prepare.txt")));
-        assertThat(NaturalPromptInstructions.enhancementInstruction(BASE)).isEqualTo(Files.readString(BASELINE.resolve("enhance.txt")));
-        assertThat(NaturalPromptInstructions.planningInstruction(BASE)).isEqualTo(Files.readString(BASELINE.resolve("plan.txt")));
         assertThat(NaturalPromptInstructions.planningInstruction(VERSION)).isEqualTo(NaturalPromptInstructions.planningInstruction(BASE));
         assertThat(NaturalPromptInstructions.enhancementInstruction(VERSION))
                 .contains("原动作或成果内部", "另一项独立成果", "拟议方案", "充分需求")

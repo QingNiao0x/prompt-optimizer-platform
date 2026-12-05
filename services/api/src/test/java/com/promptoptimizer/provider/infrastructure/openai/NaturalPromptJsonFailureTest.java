@@ -2,24 +2,12 @@ package com.promptoptimizer.provider.infrastructure.openai;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.promptoptimizer.provider.domain.ProviderResponseValidationException.Reason;
-import java.nio.file.Path;
 import org.junit.jupiter.api.Test;
 import static org.assertj.core.api.Assertions.*;
 
 /** 回放真实失败及正常相邻对象，防止诊断吞掉重复键或泄露模型自定义字段。 */
 class NaturalPromptJsonFailureTest {
     private final ObjectMapper json = new ObjectMapper();
-
-    @Test
-    void savedDuplicateResponsesIdentifyTheActualTaskField() throws Exception {
-        for (String id : new String[] {"0003", "0004", "0034"}) {
-            var trace = json.readTree(Path.of("../../docs/testing/evidence/natural-internal-design-adoption-2026-11-07/traces/" + id + ".json").toFile());
-            String body = trace.path("response").path("choices").get(0).path("message").path("content").asText();
-            var failure = NaturalPromptJsonFailure.diagnose(json, body, new IllegalStateException());
-            assertThat(failure.getReason()).isEqualTo(Reason.NATURAL_DUPLICATE_FIELD);
-            assertThat(failure.getField()).isEqualTo("task.requirements");
-        }
-    }
 
     @Test
     void siblingObjectsCanUseTheSameFieldAndUnknownNamesStayPrivate() {

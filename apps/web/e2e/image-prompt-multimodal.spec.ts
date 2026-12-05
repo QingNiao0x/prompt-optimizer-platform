@@ -1,6 +1,4 @@
 import { expect, test, type Locator, type Page } from '@playwright/test';
-import { mkdir } from 'node:fs/promises';
-import { fileURLToPath } from 'node:url';
 import { mockAuthentication } from './authFixture';
 import type { ImagePromptAnswer, ImagePromptDocument, ImagePromptInput, ImagePromptMask, ImagePromptMediaAsset, ImagePromptPlan, ImagePromptQuestion } from '../src/types/imagePrompt';
 
@@ -140,10 +138,8 @@ test('Plan顶部定位与必答进度保留单选自填、多选和选答规则'
     await expect.poll(() => panel.evaluate(element => Math.abs(element.getBoundingClientRect().top
       - (document.querySelector('header.topbar')?.getBoundingClientRect().bottom ?? 0) - 16))).toBeLessThan(2);
     await page.evaluate(() => new Promise<void>(resolve => requestAnimationFrame(() => requestAnimationFrame(() => resolve()))));
-    const directory = new URL('../../../docs/testing/evidence/image-prompt-multimodal-2026-10-26/', import.meta.url);
-    await mkdir(directory, { recursive: true });
     const filename = testInfo.project.name.startsWith('mobile') ? 'plan-mobile-viewport.png' : 'plan-desktop-viewport.png';
-    await page.screenshot({ path: fileURLToPath(new URL(filename, directory)), fullPage: false, animations: 'disabled' });
+    await page.screenshot({ path: testInfo.outputPath(filename), fullPage: false, animations: 'disabled' });
   }
   await page.screenshot({ path: testInfo.outputPath('plan-highlight-progress.png'), fullPage: true, animations: 'disabled' });
   await panel.getByRole('button', { name: '确认并生成新图提示词' }).click();

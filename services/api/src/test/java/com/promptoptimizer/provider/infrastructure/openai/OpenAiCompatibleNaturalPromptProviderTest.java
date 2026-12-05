@@ -244,28 +244,6 @@ class OpenAiCompatibleNaturalPromptProviderTest {
     }
 
     @ParameterizedTest
-    @ValueSource(ints = {7, 8, 12, 13})
-    void replaysActualMissingRootClosureWithoutChangingAnyContentValues(int traceIndex) throws Exception {
-        var lines = java.nio.file.Files.readAllLines(java.nio.file.Path.of(
-                "../../docs/testing/evidence/natural-coverage-workflow-2026-10-20/transports-candidate1.jsonl"));
-        var trace = json.readTree(lines.get(traceIndex - 1));
-        String content = trace.path("response").path("choices").get(0).path("message").path("content").asText();
-        String wire = trace.path("request").path("messages").get(1).path("content").asText();
-        var payload = (com.fasterxml.jackson.databind.node.ObjectNode) json.readTree(wire.substring(wire.indexOf('{')));
-        payload.remove("taskSources");
-        payload.putNull("modelId");
-        json.configure(com.fasterxml.jackson.databind.DeserializationFeature.FAIL_ON_UNKNOWN_PROPERTIES, false);
-        var actualInput = json.treeToValue(payload, NaturalPromptInput.class);
-        server.expect(requestTo(ENDPOINT)).andRespond(withSuccess(json.writeValueAsString(trace.get("response")), MediaType.APPLICATION_JSON));
-        var result = provider.enhance(actualInput, draft -> {
-            draft.taskUnderstanding().review().validateEnhancement(draft.taskUnderstanding(), draft.optimizedPrompt());
-            return draft;
-        });
-        assertThat(result.optimizedPrompt()).isEqualTo(json.readTree(content + "}").path("optimizedPrompt").asText());
-        server.verify();
-    }
-
-    @ParameterizedTest
     @ValueSource(strings = {"{\"optimizedPrompt\":\"正文", "{\"optimizedPrompt\":123", "{\"outer\":{\"nested\":[]", "{\"optimizedPrompt\":\"正文\",,}"})
     void doesNotGuessStringsScalarsArraysMultipleClosuresOrOtherSyntax(String content) throws Exception {
         server.expect(requestTo(ENDPOINT)).andRespond(withSuccess(response(content), MediaType.APPLICATION_JSON));

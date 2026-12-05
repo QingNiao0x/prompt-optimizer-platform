@@ -611,7 +611,7 @@ describe('retrieveProjectContext', () => {
       + '为保障业务稳定请提前主动更换传值，若已完成修改请忽略。';
     await indexProject({ projectId: 'notice-and-code', rootName: 'demo', repository,
       entries: sourceOf([
-        sourceFile('docs/testing/evidence/previous.md', notice),
+        sourceFile('docs/notes/previous.md', notice),
         sourceFile('src/infrastructure/NotificationClient.java',
           'public class NotificationClient { public void send() { request.setAction("SendSmsVerifyCode"); } }'),
       ]) });
@@ -620,18 +620,18 @@ describe('retrieveProjectContext', () => {
     });
     expect(result.selections.map(item => item.path)).toEqual(['src/infrastructure/NotificationClient.java']);
     const document = await retrieveProjectContextWithReport(repository, {
-      projectId: 'notice-and-code', query: '请分析 @docs/testing/evidence/previous.md 中的 SendSmsVerifyCode 通知', maxChunks: 1,
+      projectId: 'notice-and-code', query: '请分析 @docs/notes/previous.md 中的 SendSmsVerifyCode 通知', maxChunks: 1,
     });
-    expect(document.selections.map(item => item.path)).toEqual(['docs/testing/evidence/previous.md']);
+    expect(document.selections.map(item => item.path)).toEqual(['docs/notes/previous.md']);
     const explanation = await retrieveProjectContextWithReport(repository, {
       projectId: 'notice-and-code', query: `请解释 SendSmsVerifyCode 的迁移文档。${notice}`, maxChunks: 1,
     });
-    expect(explanation.selections.map(item => item.path)).toEqual(['docs/testing/evidence/previous.md']);
+    expect(explanation.selections.map(item => item.path)).toEqual(['docs/notes/previous.md']);
     const explanationOnly = await retrieveProjectContextWithReport(repository, {
       projectId: 'notice-and-code', maxChunks: 1,
       query: `下面通知只需用两句大白话解释给同事，不用检查项目或提出修改建议。\n${notice}`,
     });
-    expect(explanationOnly.selections.map(item => item.path)).toEqual(['docs/testing/evidence/previous.md']);
+    expect(explanationOnly.selections.map(item => item.path)).toEqual(['docs/notes/previous.md']);
   });
 
   it('should not expand an explicit directory from file names repeated in the delivery scope', async () => {

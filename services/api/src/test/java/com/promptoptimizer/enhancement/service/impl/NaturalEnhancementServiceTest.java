@@ -442,29 +442,6 @@ class NaturalEnhancementServiceTest {
         assertThat(plan.questions().getFirst().options()).extracting(PlanOption::answer).containsExactly("选择方式A", "选择方式B");
     }
 
-    @Test
-    void replaysFrozenActualDraftsWithoutChangingBodyOrAddingUnprovenScopeInstructions() throws Exception {
-        var mapper = new com.fasterxml.jackson.databind.ObjectMapper();
-        var path = java.nio.file.Path.of("../../docs/testing/evidence/natural-task-generalization-2026-10-19/candidate2-transports.jsonl");
-        int replayed = 0;
-        for (String line : java.nio.file.Files.readAllLines(path)) {
-            var trace = mapper.readTree(line);
-            if (!trace.path("jobId").asText().endsWith("_R2_GEN")) continue;
-            String user = trace.path("request").path("messages").get(1).path("content").asText();
-            String raw = mapper.readTree(user.substring(user.indexOf('{'))).path("rawPrompt").asText();
-            var body = mapper.readTree(trace.path("response").path("choices").get(0).path("message").path("content").asText());
-            provider.body = body.path("optimizedPrompt").asText();
-            provider.understanding = mapper.treeToValue(body.path("taskUnderstanding"), NaturalTaskUnderstanding.class);
-            var result = service.optimize(request(raw, null, List.of(), "fixture:model"), "3");
-            assertThat(result.optimizedPrompt()).isEqualTo(provider.body)
-                    .doesNotContain("按原定交付的格式和篇幅落实以下边界");
-            assertThat(result.appliedConstraints()).isEmpty();
-            assertThat(result.constraintGroups().platformMandatory()).isEmpty();
-            replayed++;
-        }
-        assertThat(replayed).isEqualTo(3);
-    }
-
     private OptimizationRequest request(String raw, PlanConfirmation confirmation, List<ContextFileInput> files, String model) {
         return new OptimizationRequest(raw, new ContextAnalysisRequest("", files),
                 new EnhancementOptions(TemplateCode.AUTO, false, true, PromptFormat.COMPACT),

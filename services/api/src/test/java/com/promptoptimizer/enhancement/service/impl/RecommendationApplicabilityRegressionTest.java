@@ -1,6 +1,5 @@
 package com.promptoptimizer.enhancement.service.impl;
 
-import com.fasterxml.jackson.databind.ObjectMapper;
 import com.promptoptimizer.enhancement.domain.PlanOption;
 import com.promptoptimizer.enhancement.domain.PlanQuestion;
 import com.promptoptimizer.enhancement.domain.PlanQuestionType;
@@ -11,8 +10,6 @@ import com.promptoptimizer.enhancement.domain.PlanningFactOrigin;
 import com.promptoptimizer.provider.domain.PlanningProviderRequest;
 import org.junit.jupiter.api.Test;
 
-import java.nio.file.Files;
-import java.nio.file.Path;
 import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -24,27 +21,6 @@ import static org.assertj.core.api.Assertions.assertThat;
  * @since 0.1.0
  */
 class RecommendationApplicabilityRegressionTest {
-    private final ObjectMapper mapper = new ObjectMapper();
-
-    @Test
-    void replaysTheActualHospitalRecommendationWithoutMakingEitherUnapprovedRuleAuthoritative() throws Exception {
-        Path repository = repositoryRoot();
-        Path generation = repository.resolve("docs/testing/evidence/open-expression-2026-10-05/generation/candidate-04");
-        var replay = mapper.readTree(generation.resolve("CV-HOSPITAL-M-deepseek_deepseek-v4-pro-plan.json").toFile());
-        var cases = mapper.readTree(generation.resolve("cases.json").toFile());
-        String raw = "";
-        for (var entry : cases) if (entry.path("id").asText().equals("CV-HOSPITAL-M")) raw = entry.path("rawPrompt").asText();
-        var digest = mapper.convertValue(replay.path("prepared").path("digest"), PlanningContextDigest.class);
-        var question = mapper.convertValue(replay.path("plan").path("questions").get(1), PlanQuestion.class);
-
-        PlanQuestion aligned = PlanRecommendationAligner.align(question, request(raw, digest));
-
-        assertThat(raw).isNotBlank();
-        assertThat(question.options()).filteredOn(PlanOption::recommended).extracting(PlanOption::id).containsExactly("use_24h");
-        assertThat(aligned.options()).noneMatch(PlanOption::recommended);
-        assertThat(aligned.options()).extracting(PlanOption::answer).containsExactlyElementsOf(question.options().stream().map(PlanOption::answer).toList());
-    }
-
     @Test
     void doesNotUseAnUnresolvedSourceAsEvidenceEvenWhenItsApprovalGapFollowsTheRuleInAnotherSentence() {
         PlanQuestion question = cancellationQuestion();
@@ -161,11 +137,4 @@ class RecommendationApplicabilityRegressionTest {
                         new PlanOption("vue", "Vue 3", "开发页面", "使用 Vue 3 开发页面。", false)), List.of(), true);
     }
 
-    /** 直接回放仓库中冻结的实际响应；从模块或仓库根目录运行测试均可定位同一份证据。 */
-    private static Path repositoryRoot() {
-        Path current = Path.of("").toAbsolutePath();
-        while (current != null && !Files.isRegularFile(current.resolve("AGENTS.md"))) current = current.getParent();
-        if (current == null) throw new IllegalStateException("无法定位仓库中的真实推荐回放证据");
-        return current;
-    }
 }
