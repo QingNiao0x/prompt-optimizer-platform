@@ -28,7 +28,7 @@ public final class NaturalPromptExecutionDetailsInstructions {
     public static final String GROUNDED_STEPS_VERSION = "execution-details-v7";
     /** 用可观察的执行后果选择补充，只在显式对照中启用。 */
     public static final String PRACTICAL_DETAILS_VERSION = "execution-details-v8";
-    /** 管理员试用的对象边界修复。以 v8 为底稿，既有历史仍按原版本分发。 */
+    /** 日常新请求使用的对象边界指导。以 v8 为底稿，已保存历史仍按原版本重放。 */
     public static final String OBJECT_BOUNDARY_VERSION = "execution-details-v9";
     /** 准备、提问及正文用同一原则判断名称、数量和所属关系。 */
     private static final String OBJECT_BOUNDARY = """

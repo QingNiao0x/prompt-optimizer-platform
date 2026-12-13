@@ -23,7 +23,7 @@ import org.springframework.validation.annotation.Validated;
 @Validated
 @ConfigurationProperties(prefix = "app.enhancement.natural")
 public class NaturalEnhancementSettings {
-    /** 新请求按本轮任务与交付边界增强，显式配置和历史按各自版本处理。 */
+    /** 新请求使用对象边界指导；显式配置和历史按各自版本处理。 */
     public enum Profile {
         STABLE, CORE_REPAIR, ACTION_BOUNDARY_REPAIR, COMPLETION_BASIS_REPAIR,
         /** 采用已验证的阶段协议、已答状态及来源关联修复，继续沿用v3正文补全原则。 */ PLAN_CONTEXT_REPAIR,
@@ -42,8 +42,8 @@ public class NaturalEnhancementSettings {
         /** 对照原任务内的主动补全，沿用现有来源、Plan 和交付保护。 */ GROUNDED_STEPS_CANDIDATE,
         /** 显式对照以执行后果选择补充，普通请求继续使用 CURRENT_TASK。 */ PRACTICAL_DETAILS_CANDIDATE,
         /**
-         * 新请求默认。直接增强先写本轮任务、交付和授权，并限制无依据的表名或设计结论。
-         * 使用共享提示词交付保护。准备、Plan 和响应协议仍复用 v6；历史记录按保存版本重放。
+         * 新请求默认，对应 execution-details-v9。沿用 v3 的交付保护，并补上对象名称、数量、所属关系和局部材料边界。
+         * 已保存的 v3 及更早记录按原版本重放，不随这次默认切换改写。
          */
         CURRENT_TASK
     }
@@ -63,7 +63,7 @@ public class NaturalEnhancementSettings {
             case MATERIAL_HANDOFF_REPAIR -> com.promptoptimizer.provider.domain.NaturalPromptMaterialHandoffInstructions.VERSION;
             case EXECUTION_DETAILS -> NaturalPromptExecutionDetailsInstructions.VERSION;
             case CURRENT_TASK_V2 -> NaturalPromptExecutionDetailsInstructions.CURRENT_TASK_VERSION;
-            case CURRENT_TASK -> NaturalPromptExecutionDetailsInstructions.DELIVERY_BOUNDARY_VERSION;
+            case CURRENT_TASK -> NaturalPromptExecutionDetailsInstructions.OBJECT_BOUNDARY_VERSION;
             case ORGANIZATION_CANDIDATE -> NaturalPromptExecutionDetailsInstructions.ORGANIZATION_VERSION;
             case DECISION_SCOPE_CANDIDATE -> NaturalPromptExecutionDetailsInstructions.DECISION_SCOPE_VERSION;
             case SELECTIVE_COMPLETION_CANDIDATE -> NaturalPromptExecutionDetailsInstructions.SELECTIVE_COMPLETION_VERSION;

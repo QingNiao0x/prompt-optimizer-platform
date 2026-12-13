@@ -53,7 +53,7 @@ class NaturalEnhancementServiceTest {
     }
 
     @ParameterizedTest
-    @org.junit.jupiter.params.provider.CsvSource({"CURRENT_TASK,execution-details-v3", "PROJECT_TASK,core-repair-v8", "MATERIAL_HANDOFF_REPAIR,core-repair-v6", "PROTOCOL_SCOPE_REPAIR,core-repair-v5", "CORE_REPAIR,core-repair-v1", "ACTION_BOUNDARY_REPAIR,core-repair-v2", "COMPLETION_BASIS_REPAIR,core-repair-v3", "PLAN_CONTEXT_REPAIR,core-repair-v4", "SIMPLIFIED,core-simplified-v1", "INTERNAL_DESIGN,internal-design-v1"})
+    @org.junit.jupiter.params.provider.CsvSource({"CURRENT_TASK,execution-details-v9", "PROJECT_TASK,core-repair-v8", "MATERIAL_HANDOFF_REPAIR,core-repair-v6", "PROTOCOL_SCOPE_REPAIR,core-repair-v5", "CORE_REPAIR,core-repair-v1", "ACTION_BOUNDARY_REPAIR,core-repair-v2", "COMPLETION_BASIS_REPAIR,core-repair-v3", "PLAN_CONTEXT_REPAIR,core-repair-v4", "SIMPLIFIED,core-simplified-v1", "INTERNAL_DESIGN,internal-design-v1"})
     void coreRepairAppliesToNewDirectTrialAndPlanRequestsButExplicitHistoryKeepsItsVersion(String profile, String version) {
         settings.setProfile(NaturalEnhancementSettings.Profile.valueOf(profile));
         var direct = service.optimize(request("写一封邮件", null, List.of(), "fixture:model"));
@@ -91,13 +91,13 @@ class NaturalEnhancementServiceTest {
         var planned = request(raw, new PlanConfirmation(plan.planId(), null, List.of(answer)), List.of(), "fixture:model");
         assertThat(service.optimize(planned).confirmedPlanAnswers()).containsExactly(answer);
         assertThat(provider.last.strategyVersion()).isEqualTo("execution-details-v9");
-        assertThat(service.optimizeTrial(direct).chainVersion()).isEqualTo("execution-details-v3");
+        assertThat(service.optimizeTrial(direct).chainVersion()).isEqualTo("execution-details-v9");
         assertThat(service.optimize(direct, "31").chainVersion()).isEqualTo("31");
 
         identity.set(new ActorIdentity(new UUID(0, 99), admin.tenantId(), admin.workspaceId(), "other@local", "Other"));
-        assertThat(service.optimize(direct).chainVersion()).isEqualTo("execution-details-v3");
+        assertThat(service.optimize(direct).chainVersion()).isEqualTo("execution-details-v9");
         service.plan(new OptimizationPlanRequest(raw, "", List.of(), null, "fixture:model"));
-        assertThat(provider.last.strategyVersion()).isEqualTo("execution-details-v3");
+        assertThat(provider.last.strategyVersion()).isEqualTo("execution-details-v9");
     }
 
     @ParameterizedTest

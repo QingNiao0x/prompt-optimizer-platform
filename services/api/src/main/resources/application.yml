@@ -101,9 +101,9 @@ app:
     directed-preview-user-id: ${TEXT_POLISH_DIRECTED_PREVIEW_USER_ID:}
   enhancement:
     natural:
-      # CURRENT_TASK 使用 execution-details-v3；ORGANIZATION_CANDIDATE 用于受控对照。
+      # CURRENT_TASK 使用 execution-details-v9；ORGANIZATION_CANDIDATE 等仍只用于显式对照。
       profile: ${NATURAL_ENHANCEMENT_PROFILE:CURRENT_TASK}
-      # 该大陆手机号或同名用户名的有效平台管理员使用 execution-details-v9；其他账号仍用 CURRENT_TASK。环境变量可覆盖。
+      # 该大陆手机号或同名用户名的有效平台管理员固定使用 execution-details-v9。日常默认已是这一版；配置回退时该账号仍保持 v9。
       admin-preview-username: ${NATURAL_ENHANCEMENT_ADMIN_PREVIEW_USERNAME:15553471630}
     structured:
       # 对照环境显式开启正文组织候选。
